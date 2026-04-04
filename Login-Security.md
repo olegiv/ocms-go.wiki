@@ -1,0 +1,126 @@
+# Login Security
+
+oCMS includes built-in protection against brute force attacks and DDoS on the login form.
+
+## Overview
+
+The login protection system provides two layers of defense:
+
+1. **IP-based Rate Limiting** — Limits the number of login attempts per IP address
+2. **Account Lockout** — Temporarily locks accounts after multiple failed login attempts
+
+## IP-based Rate Limiting
+
+Rate limiting prevents rapid-fire login attempts from a single IP address.
+
+### Configuration
+
+| Setting | Value | Description |
+|---------|-------|-------------|
+| Rate | 0.5 req/s | One request per 2 seconds (sustained) |
+| Burst | 5 | Initial burst allowance before rate limiting kicks in |
+
+### How It Works
+
+1. Each IP address has a token bucket with 5 tokens
+2. Tokens regenerate at 0.5 per second
+3. Each login attempt consumes 1 token
+4. When tokens are exhausted, requests receive HTTP 429 (Too Many Requests)
+
+### Response When Rate Limited
+
+```
+HTTP/1.1 429 Too Many Requests
+Content-Type: text/plain
+
+Too many requests. Please try again later.
+```
+
+## Account Lockout
+
+Account lockout prevents password guessing attacks by temporarily blocking login attempts after multiple failures.
+
+### Configuration
+
+| Setting | Value | Description |
+|---------|-------|-------------|
+| Max Failed Attempts | 5 | Number of failures before lockout |
+| Attempt Window | 15 minutes | Time window for counting failures |
+| Base Lockout Duration | 15 minutes | Initial lockout period |
+| Max Lockout Duration | 24 hours | Maximum lockout after repeated lockouts |
+
+### How It Works
+
+1. Failed login attempts are tracked per email address
+2. After 5 failed attempts within 15 minutes, the account is locked
+3. Lockout duration doubles with each subsequent lockout (exponential backoff):
+   - 1st lockout: 15 minutes
+   - 2nd lockout: 30 minutes
+   - 3rd lockout: 1 hour
+   - 4th lockout: 2 hours
+   - ...up to 24 hours maximum
+
+### User Experience
+
+| Attempt | Message |
+|---------|---------|
+| 1-2 | "Invalid email or password" |
+| 3-4 | "Invalid email or password. N attempts remaining." |
+| 5 | "Too many failed attempts. Account locked for 15 minutes." |
+| During lockout | "Account is temporarily locked. Try again in N minutes." |
+
+### Security Features
+
+- **Non-existent email protection**: Failed attempts are tracked even for non-existent email addresses to prevent user enumeration attacks
+- **Successful login reset**: A successful login clears the failed attempt counter
+- **Automatic cleanup**: Stale tracking entries are automatically removed
+
+## Event Logging
+
+All login-related events are logged to the events system:
+
+| Event | Level | Description |
+|-------|-------|-------------|
+| Login failed: user not found | Warning | Attempt with non-existent email |
+| Login failed: invalid password | Warning | Wrong password for existing user |
+| Login attempt on locked account | Warning | Attempt during lockout period |
+| Account locked due to failed attempts | Warning | Account just got locked |
+| User logged in | Info | Successful login |
+
+View these events at **Admin > Events**.
+
+## Behind a Reverse Proxy
+
+When running behind a reverse proxy, ensure the proxy passes the real client IP. See [[Reverse Proxy]] for configuration.
+
+The login protection middleware checks headers in this order:
+1. `X-Real-IP`
+2. `X-Forwarded-For`
+3. `RemoteAddr` (direct connection)
+
+## Best Practices
+
+1. **Use strong passwords**: Enforce minimum password requirements
+2. **Monitor events**: Regularly check the events log for suspicious activity
+3. **Use HTTPS**: Always run behind HTTPS in production
+4. **Enable [[hCaptcha]]**: Add bot protection on the login form
+5. **Configure trusted proxies**: Set `OCMS_TRUSTED_PROXIES` for correct IP detection
+
+## Troubleshooting
+
+### Legitimate User Locked Out
+
+1. Wait for the lockout period to expire, OR
+2. Restart the application (clears in-memory lockout data)
+
+### Rate Limiting Too Aggressive
+
+1. Increase burst allowance for more initial requests
+2. Check if users are behind a shared NAT (many users with same IP)
+
+### False Positives in Logs
+
+High volumes of "user not found" warnings may indicate:
+1. Legitimate users mistyping email addresses
+2. Automated scanning/attacks (expected and blocked)
+3. Misconfigured client applications

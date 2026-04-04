@@ -1,0 +1,138 @@
+# Security
+
+oCMS implements defense-in-depth security measures across authentication, authorization, request handling, and data protection.
+
+## Supported Versions
+
+| Version | Supported |
+|---------|-----------|
+| 0.2.x   | Yes |
+| < 0.2   | No |
+
+## Reporting Vulnerabilities
+
+If you discover a security issue, please report it responsibly:
+
+### Preferred: GitHub Security Advisories
+
+1. Go to the repository's **Security** tab
+2. Click **Report a vulnerability**
+3. Provide a detailed description
+
+### What to Include
+
+- Description of the vulnerability
+- Steps to reproduce
+- Potential impact
+- Suggested fix (if any)
+
+### Response Timeline
+
+- **Acknowledgment**: Within 48-72 hours
+- **Initial Assessment**: Within 1 week
+- **Fix Timeline**: Depends on severity (critical issues prioritized)
+
+## Authentication & Authorization
+
+- **Password Hashing**: Argon2id with secure parameters
+- **Session Management**: SCS with SQLite persistence, 24-hour lifetime
+- **Role-Based Access Control**: Admin, Editor, and Public roles
+- **API Key Authentication**: Bearer token with Argon2id hashing and granular permissions
+
+## Login Protection
+
+Three layers of login protection:
+
+| Layer | Protection |
+|-------|------------|
+| [[hCaptcha]] | Blocks bots before login attempt |
+| IP Rate Limiting | Limits requests per IP (0.5 req/s, burst of 5) |
+| Account Lockout | Locks account after 5 failed attempts |
+
+See [[Login Security]] for full details.
+
+## Request Security
+
+- **[[CSRF Protection]]**: Fetch Metadata headers with Origin/Referer fallback
+- **SQL Injection Prevention**: 100% SQLC-generated parameterized queries
+- **XSS Prevention**: Go html/template auto-escaping + bluemonday sanitization
+- **HTML Sanitization**: Configurable page HTML sanitization (`OCMS_SANITIZE_PAGE_HTML`)
+- **Suspicious Markup Blocking**: Detect and reject potentially malicious page content (`OCMS_BLOCK_SUSPICIOUS_PAGE_HTML`)
+
+## HTTP Security Headers
+
+The following headers are set on all responses:
+
+- `Content-Security-Policy` (CSP)
+- `Strict-Transport-Security` (HSTS)
+- `X-Frame-Options: SAMEORIGIN`
+- `X-Content-Type-Options: nosniff`
+- `Referrer-Policy: strict-origin-when-cross-origin`
+
+## File Upload Security
+
+- **Size limits**: 20MB maximum upload size (2MB in demo mode)
+- **MIME type validation**: Server-side content type checking
+- **Magic number checking**: Validates actual file contents match declared type
+- **UUID-based storage**: Files stored with UUID paths to prevent path traversal
+
+## API Security
+
+- **Per-key CIDR restrictions**: Restrict API keys to specific IP ranges
+- **Key expiration**: Enforce expiration timestamps on API keys
+- **Rate limiting**: Per-key token bucket rate limiting
+- **Source IP tracking**: Optional revocation on source IP change
+
+See [[Configuration]] for API security environment variables.
+
+## Webhook Security
+
+- **HMAC-SHA256 signatures**: Verify webhook payload integrity
+- **Destination host allowlisting**: Restrict webhook targets
+- **HTTPS enforcement**: Require HTTPS for outbound URLs in production
+- **Form data minimization**: Control what form data is included in webhook payloads
+
+See [[Webhooks]] for webhook security configuration.
+
+## Embed Proxy Security
+
+- **Origin allowlisting**: Restrict which browser origins can use the embed proxy
+- **Upstream host allowlisting**: Restrict which API hosts the proxy can reach
+- **Signed tokens**: Short-lived tokens for embed proxy requests
+
+## Reverse Proxy Headers
+
+When running behind a reverse proxy, configure trusted proxies via `OCMS_TRUSTED_PROXIES` to ensure correct client IP detection for rate limiting and logging. See [[Reverse Proxy]] for configuration examples.
+
+## Dependency Security
+
+Regularly scan dependencies for vulnerabilities:
+
+```bash
+# Go dependencies
+govulncheck ./...
+
+# JavaScript dependencies
+npm audit
+```
+
+## Security Updates
+
+Security patches are announced via:
+- **GitHub Releases**: Tagged releases with security notes
+- **CHANGELOG.md**: Detailed change history
+
+Subscribe to repository releases to receive security update notifications.
+
+## Production Security Checklist
+
+- [ ] Set strong `OCMS_SESSION_SECRET` (32+ bytes)
+- [ ] Set `OCMS_ENV=production`
+- [ ] Configure `OCMS_TRUSTED_PROXIES`
+- [ ] Enable SSL/TLS with valid certificate
+- [ ] Configure `OCMS_EMBED_PROXY_TOKEN` (if embed proxy is used)
+- [ ] Set `OCMS_WEBHOOK_ALLOWED_HOSTS` (if webhooks are used)
+- [ ] Set `OCMS_API_ALLOWED_CIDRS` (if API is used)
+- [ ] Enable hCaptcha on login form
+- [ ] Change default admin password
+- [ ] Configure firewall (only ports 80/443 open)

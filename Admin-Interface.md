@@ -1,0 +1,128 @@
+# Admin Interface
+
+oCMS provides a modern admin panel built with HTMX and Alpine.js.
+
+## Dashboard
+
+The admin dashboard at `/admin/` provides:
+- **Statistics Overview** — Key metrics about your site
+- **Recent Submissions** — Latest form submissions
+- **Quick Actions** — Frequently used operations
+
+## Admin Routes
+
+### Editor Routes (editor + admin access)
+- `/admin/` — Dashboard
+- `/admin/events` — Event log
+- `/admin/pages` — Page management
+- `/admin/tags` — Tag management
+- `/admin/categories` — Category management
+- `/admin/media` — Media library
+- `/admin/menus` — Menu management
+- `/admin/forms` — Form builder and submissions
+- `/admin/widgets` — Widget management
+- `/admin/themes/settings` — Theme settings (for active theme)
+
+### Admin-Only Routes
+- `/admin/users` — User management
+- `/admin/languages` — Language management
+- `/admin/config` — Site configuration
+- `/admin/themes` — Theme list and activation
+- `/admin/modules` — Module list and toggle
+- `/admin/api-keys` — API key management
+- `/admin/webhooks` — Webhook management
+- `/admin/cache` — Cache statistics and clear
+- `/admin/scheduler` — Scheduled jobs management
+- `/admin/export` — Content export
+- `/admin/import` — Content import
+- `/admin/docs` — Site documentation
+
+## Bulk Actions
+
+Bulk multi-select and bulk delete/revoke are available on delete-capable paged admin lists.
+
+### Supported Views
+
+| View | URL | Action |
+|------|-----|--------|
+| Pages | `/admin/pages` | Bulk delete |
+| Tags | `/admin/tags` | Bulk delete |
+| Users | `/admin/users` | Bulk delete |
+| API Keys | `/admin/api-keys` | Bulk revoke (deactivation) |
+| Media | `/admin/media` | Bulk delete |
+| Form Submissions | `/admin/forms/{id}/submissions` | Bulk delete |
+
+Read-only pagers (events, page versions, webhook deliveries, scheduler task runs) do not have bulk actions.
+
+### Behavior
+
+- Selection scope is **current page only**
+- Selection is reset when navigating to another page
+- A confirmation dialog is shown before bulk delete/revoke
+- Operations use **partial success**: valid IDs are processed; missing/protected/invalid IDs are returned in `failed`
+- After success, the current page is reloaded to refresh counts and rows
+
+### API Endpoints
+
+All bulk endpoints accept:
+```json
+{"ids": [1, 2, 3]}
+```
+
+Success response:
+```json
+{"success": true, "deleted": 2, "failed": [{"id": 3, "reason": "..."}]}
+```
+
+Endpoints:
+- `POST /admin/pages/bulk-delete`
+- `POST /admin/tags/bulk-delete`
+- `POST /admin/users/bulk-delete`
+- `POST /admin/api-keys/bulk-delete`
+- `POST /admin/media/bulk-delete`
+- `POST /admin/forms/{id}/submissions/bulk-delete`
+
+## List Sorting
+
+Column sorting is available on delete-capable admin pagers.
+
+### Query Parameters
+
+- `sort=<field>` — Column to sort by
+- `dir=asc|desc` — Sort direction
+
+The sort state is URL-driven and preserved across pagination and items-per-page changes.
+
+### UI Behavior
+
+- Table views use sortable column headers
+- Media (grid view) exposes sort controls in the filter bar
+- Active sorting is highlighted with a visible pill-style header state
+- Clicking the active column toggles direction
+- Changing sort field resets to page 1
+- Invalid values safely fall back to per-view defaults
+
+### Default Sort
+
+Pages default to `sort=updated_at&dir=desc` when no sort params are provided.
+
+### Sort Safety
+
+Sorting is whitelist-based per view. Only predefined fields are accepted for ORDER BY. User input is never interpolated directly into SQL clauses.
+
+## Items Per Page
+
+Delete-capable views include an items-per-page selector:
+- Options: `10, 20, 50, 100` (media also includes `24` for its legacy default)
+- State is URL-only via `per_page` query parameter
+- Changing items per page resets to page 1
+- Pagination, per-page, and bulk actions preserve active sorting parameters
+
+## Event Logging
+
+All admin actions are recorded in the event log at `/admin/events`:
+- Content changes (create, update, delete, publish)
+- User management actions
+- Configuration changes
+- [[Scheduler]] events
+- Login attempts (see [[Login Security]])

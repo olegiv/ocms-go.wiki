@@ -1,0 +1,194 @@
+# Getting Started
+
+## Prerequisites
+
+- Go 1.26 or later
+- [Node.js](https://nodejs.org/) (npm) for frontend dependencies
+- [sqlc](https://sqlc.dev/) for SQL code generation
+- [templ](https://templ.guide/) for type-safe HTML templates
+- [goose](https://github.com/pressly/goose) for database migrations
+- [Dart Sass](https://sass-lang.com/dart-sass) for SCSS compilation
+- [libvips](https://www.libvips.org/) for image processing (required for media library)
+
+### Installing libvips
+
+**macOS:**
+```bash
+brew install vips
+```
+
+**Ubuntu/Debian:**
+```bash
+sudo apt-get install libvips-dev
+```
+
+**Fedora:**
+```bash
+sudo dnf install vips-devel
+```
+
+## Installation
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/olegiv/ocms-go.git
+   cd ocms-go
+   ```
+
+2. Install dependencies:
+   ```bash
+   go mod download
+   ```
+
+3. Install required tools:
+   ```bash
+   go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+   go install github.com/a-h/templ/cmd/templ@latest
+   go install github.com/pressly/goose/v3/cmd/goose@latest
+   ```
+
+4. Generate code:
+   ```bash
+   sqlc generate
+   templ generate
+   ```
+
+5. Build assets (installs npm dependencies and compiles SCSS):
+   ```bash
+   make assets
+   ```
+
+## Quick Start
+
+```bash
+# Set required environment variable
+export OCMS_SESSION_SECRET="your-secret-key-at-least-32-bytes"
+
+# Install repository-managed git hooks (run once per clone)
+make install-hooks
+
+# Run with asset compilation
+make dev
+
+# Or run without rebuilding assets
+make run
+```
+
+The application will start at `http://localhost:8080`.
+
+## Default Admin Credentials
+
+On first run with `OCMS_DO_SEED=true`, the application seeds a default admin user:
+- **Email**: admin@example.com
+- **Password**: changeme1234
+
+Change these credentials immediately after first login.
+
+## Demo Mode
+
+With `OCMS_DEMO_MODE=true` (requires `OCMS_DO_SEED=true`), additional demo content is seeded including sample pages, categories, tags, media, and menu items. Two demo users are created:
+
+- **Admin**: demo@example.com / demo1234demo
+- **Editor**: editor@example.com / demo1234demo
+
+See [[Deploy: Fly.io]] for demo deployment details.
+
+## Available Make Commands
+
+| Command | Description |
+|---------|-------------|
+| `make dev` | Build assets and run development server |
+| `make run` | Run development server (no asset build) |
+| `make stop` | Stop development server on port 8080 |
+| `make restart` | Stop and restart development server |
+| `make build` | Build binary to `bin/ocms` |
+| `make build-prod` | Build optimized binary (stripped, trimmed) |
+| `make build-linux-amd64` | Cross-compile for Linux AMD64 |
+| `make build-darwin-arm64` | Cross-compile for macOS ARM64 |
+| `make build-all-platforms` | Build for Linux AMD64 and macOS ARM64 |
+| `make test` | Run all tests |
+| `make clean` | Remove build artifacts |
+| `make clean-db` | Remove database files |
+| `make migrate-up` | Apply pending migrations |
+| `make migrate-down` | Rollback last migration |
+| `make migrate-status` | Show migration status |
+| `make migrate-create` | Create new migration file |
+| `make assets` | Install npm deps and compile SCSS |
+| `make sqlc` | Regenerate sqlc code from SQL queries |
+| `make templ` | Regenerate templ Go code from `.templ` files |
+| `make deploy-binary` | Deploy binary to remote server |
+| `make install-hooks` | Configure git to use repository-managed hooks |
+
+## Testing
+
+Run all tests:
+```bash
+OCMS_SESSION_SECRET=test-secret-key-32-bytes-long!! go test ./...
+```
+
+Run tests with verbose output:
+```bash
+OCMS_SESSION_SECRET=test-secret-key-32-bytes-long!! go test -v ./...
+```
+
+Run tests for a specific package:
+```bash
+OCMS_SESSION_SECRET=test-secret-key-32-bytes-long!! go test -v ./internal/store/...
+```
+
+Check for vulnerabilities:
+```bash
+govulncheck ./...
+```
+
+## Project Structure
+
+```
+ocms-go/
+├── cmd/ocms/             # Application entry point
+├── docs/                 # Documentation
+├── internal/
+│   ├── auth/             # Password hashing utilities
+│   ├── cache/            # Caching layer (memory + Redis)
+│   ├── config/           # Configuration loading
+│   ├── handler/          # HTTP handlers
+│   │   └── api/          # REST API handlers
+│   ├── i18n/             # Internationalization (admin UI)
+│   ├── imaging/          # Image processing (thumbnails, variants)
+│   ├── middleware/       # HTTP middleware (auth, API, rate limiting)
+│   ├── model/            # Domain models
+│   ├── module/           # Module system (registry, hooks)
+│   ├── render/           # Template rendering
+│   ├── scheduler/        # Cron-based task scheduler
+│   ├── seo/              # SEO utilities (sitemap, robots.txt, meta)
+│   ├── service/          # Business logic (media, menus, forms)
+│   ├── session/          # Session management
+│   ├── store/            # Database layer (sqlc generated)
+│   │   ├── migrations/   # Goose SQL migrations
+│   │   └── queries/      # sqlc query definitions
+│   ├── theme/            # Theme loading and management
+│   ├── themes/           # Embedded core themes (default, developer)
+│   ├── transfer/         # Import/export functionality
+│   └── webhook/          # Webhook system
+├── modules/              # Built-in modules
+├── custom/               # User content directory
+│   ├── themes/           # Custom themes
+│   └── modules/          # Custom modules
+├── web/
+│   ├── static/           # Static assets (CSS, JS)
+│   │   └── scss/         # SCSS source files
+│   └── templates/        # HTML templates
+├── uploads/              # Media uploads directory
+├── scripts/              # Build and deployment scripts
+├── Makefile              # Development commands
+├── package.json          # npm dependencies (htmx, alpine.js)
+└── sqlc.yaml             # sqlc configuration
+```
+
+## Next Steps
+
+- [[Configuration]] — Environment variables reference
+- [[Docker]] — Running with Docker
+- [[REST API]] — API endpoints and authentication
+- [[Theme System]] — Creating custom themes
+- [[Module System]] — Building custom modules

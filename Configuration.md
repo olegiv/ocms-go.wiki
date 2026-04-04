@@ -1,0 +1,124 @@
+# Configuration
+
+oCMS is configured through environment variables. You can set them directly or use a `.env` file.
+
+## Required Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_SESSION_SECRET` | Secret key for session encryption (min 32 bytes) | — |
+
+## Core Settings
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_DB_PATH` | Path to SQLite database file | `./data/ocms.db` |
+| `OCMS_SERVER_HOST` | Server host address | `localhost` |
+| `OCMS_SERVER_PORT` | Server port number | `8080` |
+| `OCMS_ENV` | Environment mode (`development`/`production`) | `development` |
+| `OCMS_LOG_LEVEL` | Log level (`debug`/`info`/`warn`/`error`) | `info` |
+| `OCMS_CUSTOM_DIR` | Directory for custom themes and modules | `./custom` |
+| `OCMS_ACTIVE_THEME` | Name of the active theme | `default` |
+| `OCMS_UPLOADS_DIR` | Directory for uploaded media files | `./uploads` |
+| `OCMS_DO_SEED` | Seed database with default admin and config | `false` |
+| `OCMS_DEMO_MODE` | Enable demo content seeding (users, pages, media) | `false` |
+
+## Caching
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_CACHE_TTL` | Default cache TTL in seconds | `3600` |
+| `OCMS_REDIS_URL` | Redis URL for distributed caching | — |
+| `OCMS_CACHE_PREFIX` | Redis key prefix | `ocms:` |
+| `OCMS_CACHE_MAX_SIZE` | Max entries for in-memory cache | `10000` |
+
+See [[Caching]] for details on the caching system.
+
+## Security
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_HCAPTCHA_SITE_KEY` | hCaptcha site key for login protection | — |
+| `OCMS_HCAPTCHA_SECRET_KEY` | hCaptcha secret key for login protection | — |
+| `OCMS_TRUSTED_PROXIES` | Trusted reverse-proxy CIDRs/IPs | — |
+| `OCMS_REQUIRE_TRUSTED_PROXIES` | Fail startup in production without trusted proxies | `true` in production |
+| `OCMS_SANITIZE_PAGE_HTML` | Sanitize page HTML before rendering | `true` in production |
+| `OCMS_REQUIRE_SANITIZE_PAGE_HTML` | Fail startup in production if sanitization disabled | `true` in production |
+| `OCMS_BLOCK_SUSPICIOUS_PAGE_HTML` | Reject page writes with suspicious HTML | `true` in production |
+| `OCMS_REQUIRE_BLOCK_SUSPICIOUS_PAGE_HTML` | Fail startup if suspicious markup blocking disabled | `true` in production |
+| `OCMS_REQUIRE_FORM_CAPTCHA` | Require captcha on all public form submissions | `true` in production |
+
+See [[Security]], [[hCaptcha]], and [[Login Security]] for more details.
+
+## API Security
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_API_ALLOWED_CIDRS` | Global source CIDRs/IPs allowed to use API keys | — |
+| `OCMS_REQUIRE_API_ALLOWED_CIDRS` | Fail API key auth without global source CIDRs | `true` in production |
+| `OCMS_REQUIRE_API_KEY_EXPIRY` | Require API keys to have expiration timestamps | `true` in production |
+| `OCMS_REQUIRE_API_KEY_SOURCE_CIDRS` | Require per-key source CIDR restrictions | `true` in production |
+| `OCMS_REVOKE_API_KEY_ON_SOURCE_IP_CHANGE` | Deactivate API keys on source IP change | `true` in production |
+| `OCMS_API_KEY_MAX_TTL_DAYS` | Maximum API key lifetime in days (0 disables, max 365) | `90` in production |
+| `OCMS_API_RATE_LIMIT` | API requests per minute per key | `100` |
+
+See [[REST API]] for API documentation.
+
+## Embed Proxy
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_EMBED_ALLOWED_ORIGINS` | Allowed browser origins for embed proxy routes | — |
+| `OCMS_EMBED_ALLOWED_UPSTREAM_HOSTS` | Allowed upstream hosts for embed API endpoints | — |
+| `OCMS_REQUIRE_EMBED_ALLOWED_ORIGINS` | Fail startup without origin allowlist | `true` in production |
+| `OCMS_REQUIRE_EMBED_ALLOWED_UPSTREAM_HOSTS` | Fail startup without upstream host allowlist | `true` in production |
+| `OCMS_EMBED_PROXY_TOKEN` | Secret for signed embed proxy tokens | — |
+| `OCMS_REQUIRE_EMBED_PROXY_TOKEN` | Enforce proxy token in non-production | `false` |
+
+## Webhooks
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_WEBHOOK_ALLOWED_HOSTS` | Allowed destination hosts for webhook deliveries | — |
+| `OCMS_REQUIRE_WEBHOOK_ALLOWED_HOSTS` | Fail startup without destination host allowlist | `true` in production |
+| `OCMS_WEBHOOK_FORM_DATA_MODE` | Form webhook payload mode (`redacted`/`none`/`full`) | `redacted` |
+| `OCMS_REQUIRE_WEBHOOK_FORM_DATA_MINIMIZATION` | Fail startup when form payload mode is `full` | `true` in production |
+| `OCMS_REQUIRE_HTTPS_OUTBOUND` | Require HTTPS for outbound integration URLs | `true` in production |
+
+See [[Webhooks]] for webhook configuration details.
+
+## GeoIP
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_GEOIP_DB_PATH` | Path to GeoLite2-Country.mmdb for country detection | — |
+
+See [[GeoIP]] for setup instructions.
+
+## Production Configuration Example
+
+Create a `.env` file for production:
+
+```bash
+OCMS_SESSION_SECRET=your-secure-secret-key-at-least-32-bytes
+OCMS_ENV=production
+OCMS_DO_SEED=false
+OCMS_ACTIVE_THEME=default
+OCMS_TRUSTED_PROXIES=127.0.0.1/32,10.0.0.0/8
+OCMS_API_ALLOWED_CIDRS=203.0.113.0/24
+
+# Embed proxy hardening (when embed module is enabled)
+OCMS_EMBED_ALLOWED_ORIGINS=https://example.com,https://www.example.com
+OCMS_EMBED_ALLOWED_UPSTREAM_HOSTS=api.dify.ai
+OCMS_REQUIRE_EMBED_ALLOWED_ORIGINS=true
+OCMS_REQUIRE_EMBED_ALLOWED_UPSTREAM_HOSTS=true
+OCMS_EMBED_PROXY_TOKEN=replace-with-embed-proxy-token
+OCMS_WEBHOOK_ALLOWED_HOSTS=hooks.example.com,events.example.com
+
+# Required when OCMS_REQUIRE_FORM_CAPTCHA is enabled
+OCMS_HCAPTCHA_SITE_KEY=your-site-key
+OCMS_HCAPTCHA_SECRET_KEY=your-secret-key
+
+# Optional: Redis caching
+OCMS_REDIS_URL=redis://redis:6379/0
+```

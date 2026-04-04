@@ -1,1 +1,82 @@
-Initializing wiki
+# oCMS
+
+A lightweight content management system built with Go, featuring a modern admin interface, session-based authentication, SQLite storage, and extensible architecture with themes and modules.
+
+## Features
+
+### Content Management
+- **Page Management** — Create, edit, publish, and version pages with a rich content editor
+- **Scheduled Publishing** — Schedule pages to publish at a future date/time
+- **[[Media Library]]** — Upload and manage images, documents, and videos with automatic processing
+- **[[Menu Builder]]** — Create navigation menus with drag-and-drop ordering
+- **Full-Text Search** — Built-in SQLite FTS5 search for fast content discovery
+
+### [[Taxonomy]]
+- **Categories** — Organize content with hierarchical categories
+- **Tags** — Add flat taxonomy tags to pages
+
+### [[Forms]]
+- **Form Builder** — Create contact forms, surveys, and data collection forms
+- Multiple field types, submissions management, email notifications
+
+### [[Theme System]]
+- Multiple themes with settings, template overrides, static assets, and widget areas
+- [[Internationalization]] support for theme translations
+
+### [[Module System]]
+- Extensible plugin architecture with lifecycle hooks, migrations, and i18n
+- Built-in modules: [[Module: Developer|Developer]], [[Module: DB Manager|DB Manager]], [[Module: Informer|Informer]], [[Module: Demo Mode|Demo Mode]]
+
+### [[REST API]]
+- Full CRUD API for pages, media, tags, and categories
+- API key authentication with fine-grained permissions and rate limiting
+
+### [[SEO]]
+- Meta tags, Open Graph, Twitter Cards, auto-generated sitemap, and robots.txt
+
+### [[Multi-Language]]
+- Content translation, language-prefixed URLs, RTL support, admin UI localization
+
+### [[Webhooks]]
+- Event-driven webhooks with HMAC signatures, retry logic, and delivery tracking
+
+### [[Import-Export]]
+- JSON and ZIP export/import with conflict resolution and dry run mode
+
+### [[Caching]]
+- Multi-level caching with in-memory and optional Redis support
+
+### [[Security]]
+- CSRF protection, Argon2id password hashing, rate limiting, hCaptcha integration
+
+## Quick Links
+
+| Topic | Description |
+|-------|-------------|
+| [[Getting Started]] | Prerequisites, installation, and quick start guide |
+| [[Configuration]] | Environment variables reference |
+| [[Docker]] | Docker and Docker Compose setup |
+| [[REST API]] | API endpoints and authentication |
+| [[Theme System]] | Creating and customizing themes |
+| [[Module System]] | Building custom modules |
+| [[Deployment]] | Production deployment guides |
+| [[Security]] | Security features and policies |
+| [[Contributing]] | How to contribute to oCMS |
+
+## Technology Stack
+
+- **Backend**: Go 1.26+
+- **Database**: SQLite with [goose](https://github.com/pressly/goose) migrations
+- **SQL**: Type-safe queries with [sqlc](https://sqlc.dev/)
+- **Templates**: [templ](https://templ.guide/) for type-safe HTML
+- **Frontend**: HTMX + Alpine.js
+- **Rich Text Editor**: [TinyMCE](https://www.tiny.cloud/)
+- **Styling**: Custom SCSS framework
+- **Authentication**: Secure sessions with Argon2id password hashing
+- **Containerization**: Docker with multi-stage builds
+
+## License
+
+Copyright (C) 2025-2026 Oleg Ivanchenko
+
+GNU General Public License v3.0 — see [LICENSE](https://github.com/olegiv/ocms-go/blob/master/LICENSE) for details.
