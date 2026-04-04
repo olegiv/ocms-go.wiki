@@ -6,8 +6,9 @@ oCMS implements defense-in-depth security measures across authentication, author
 
 | Version | Supported |
 |---------|-----------|
-| 0.2.x   | Yes |
-| < 0.2   | No |
+| 0.14.x  | Yes |
+| 0.12.x  | Yes |
+| < 0.12  | No |
 
 ## Reporting Vulnerabilities
 
@@ -56,6 +57,9 @@ See [[Login Security]] for full details.
 - **[[CSRF Protection]]**: Fetch Metadata headers with Origin/Referer fallback
 - **SQL Injection Prevention**: 100% SQLC-generated parameterized queries
 - **XSS Prevention**: Go html/template auto-escaping + bluemonday sanitization
+- **CSP Nonce Support**: Per-request nonces across the render pipeline
+- **Frame Ancestors**: CSP `frame-ancestors` directive to prevent clickjacking
+- **Open Redirect Protection**: Validates redirect targets to prevent open redirects
 - **HTML Sanitization**: Configurable page HTML sanitization (`OCMS_SANITIZE_PAGE_HTML`)
 - **Suspicious Markup Blocking**: Detect and reject potentially malicious page content (`OCMS_BLOCK_SUSPICIOUS_PAGE_HTML`)
 
@@ -81,7 +85,10 @@ The following headers are set on all responses:
 - **Per-key CIDR restrictions**: Restrict API keys to specific IP ranges
 - **Key expiration**: Enforce expiration timestamps on API keys
 - **Rate limiting**: Per-key token bucket rate limiting
-- **Source IP tracking**: Optional revocation on source IP change
+- **API key maximum lifetime**: Configurable expiry enforcement (default 90 days in production)
+- **Source IP anomaly detection**: Auto-revoke keys on unexpected source IP changes
+- **Global API CIDR policy**: Restrict all API access to trusted networks
+- **Fail-closed forwarding**: Reject requests with malformed X-Forwarded-For chains
 
 See [[Configuration]] for API security environment variables.
 
@@ -100,9 +107,19 @@ See [[Webhooks]] for webhook security configuration.
 - **Upstream host allowlisting**: Restrict which API hosts the proxy can reach
 - **Signed tokens**: Short-lived tokens for embed proxy requests
 
-## Reverse Proxy Headers
+## Trusted Proxy Hardening
 
-When running behind a reverse proxy, configure trusted proxies via `OCMS_TRUSTED_PROXIES` to ensure correct client IP detection for rate limiting and logging. See [[Reverse Proxy]] for configuration examples.
+- **Trusted proxy configuration**: `OCMS_TRUSTED_PROXIES` for correct client IP detection
+- **Fail-closed forwarding**: Reject malformed forwarding headers from untrusted sources
+- **Production requirement**: Configurable startup failure without trusted proxy configuration
+
+See [[Reverse Proxy]] for configuration examples.
+
+## Content Security
+
+- **Page HTML sanitization**: Sanitize page content before rendering to visitors
+- **Suspicious markup blocking**: Reject page writes with dangerous patterns (script injection, event handlers)
+- **Form captcha requirement**: Require [[hCaptcha]] on public form submissions in production (`OCMS_REQUIRE_FORM_CAPTCHA`)
 
 ## Dependency Security
 
