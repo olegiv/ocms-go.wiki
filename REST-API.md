@@ -38,6 +38,25 @@ See [[Configuration]] for API security environment variables.
 | GET | `/api/v1/categories` | List categories (tree) | Public |
 | GET | `/api/v1/docs` | API documentation | Public |
 
+## Page Fields
+
+Page responses and create/update requests include the following video fields:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `video_url` | string | Embeddable video URL (YouTube, Vimeo, Dailymotion) |
+| `video_title` | string | Optional title displayed above the embedded video |
+
+Example page response (partial):
+```json
+{
+  "id": 1,
+  "title": "My Page",
+  "video_url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+  "video_title": "Featured Video"
+}
+```
+
 ## Response Format
 
 ### Success Response

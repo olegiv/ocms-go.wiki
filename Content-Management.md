@@ -10,6 +10,8 @@ oCMS provides a comprehensive content management system for creating and publish
 - **Draft/Published States** — Save drafts before publishing; unpublish pages to take them offline
 - **Featured Images** — Assign featured images from the [[Media Library]] to pages
 - **Custom Slugs** — SEO-friendly URLs with automatic slug generation from page titles
+- **Video Embedding** — Embed YouTube, Vimeo, and Dailymotion videos with responsive rendering and optional titles
+- **Editable Dates** — Override created_at and published_at timestamps in the page editor
 
 ## Full-Text Search
 
@@ -26,7 +28,7 @@ Pages can be organized using:
 The page list in the admin panel supports:
 - **Pagination** — Navigate through pages with configurable items per page
 - **Sorting** — Sort by title, status, date, or other columns
-- **Filtering** — Filter by language, status, or search terms
+- **Filtering** — Filter by language, status, page type, or search terms
 - **Bulk Actions** — Multi-select and bulk delete (see [[Admin Interface]])
 
 ## Content Translation
