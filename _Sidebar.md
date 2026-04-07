@@ -41,6 +41,7 @@
 - [[Internationalization]]
 
 **Built-in Modules**
+- [[Module: Sentinel]]
 - [[Module: Developer]]
 - [[Module: DB Manager]]
 - [[Module: Informer]]

@@ -25,7 +25,7 @@ Modules can:
 | embed | Content embed/iframe proxy |
 | hcaptcha | [[hCaptcha]] bot protection |
 | privacy | Privacy/GDPR compliance |
-| sentinel | Security monitoring and alerts |
+| [[Module: Sentinel]] | IP banning, auto-ban paths, honeypot auto-ban, whitelist |
 
 ## Creating a Custom Module
 
@@ -217,6 +217,7 @@ func (m *Module) registerHooks() {
 Available hooks:
 - `module.HookPageAfterSave` — triggered after a page is saved
 - `module.HookPageBeforeRender` — triggered before a page is rendered
+- `module.HookSecurityHoneypotTriggered` — triggered when a form honeypot field is filled (see [[Module: Sentinel]])
 
 ## Template Functions
 
