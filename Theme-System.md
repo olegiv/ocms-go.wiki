@@ -162,7 +162,7 @@ The base layout must include integration hooks for oCMS features:
     <!-- Integration hooks (required) -->
     {{privacyHead}}
     {{analyticsExtHead}}
-    {{if embedHead}}{{embedHead .CSPNonce .PageOrigin}}{{end}}
+    {{embedHead .CSPNonce .PageOrigin}}
 </head>
 <body>
     {{informerBar}}
@@ -171,7 +171,7 @@ The base layout must include integration hooks for oCMS features:
     {{template "footer.html" .}}
 
     {{analyticsExtBody}}
-    {{if embedBody}}{{embedBody .CSPNonce .PageOrigin}}{{end}}
+    {{embedBody .CSPNonce .PageOrigin}}
     <script src="/themes/mytheme/static/js/theme.js"></script>
 </body>
 </html>
