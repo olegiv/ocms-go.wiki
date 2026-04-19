@@ -24,10 +24,10 @@ Both categories and tags are accessible via the [[REST API]]:
 
 ```bash
 # List categories (returns tree structure)
-curl http://localhost:8080/api/v1/categories
+curl http://localhost:8080/api/v2/categories
 
 # List tags
-curl http://localhost:8080/api/v1/tags
+curl http://localhost:8080/api/v2/tags
 ```
 
 ## Admin Features

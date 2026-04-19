@@ -1,13 +1,15 @@
 # REST API
 
-oCMS provides a RESTful API for programmatic access to content.
+oCMS exposes its REST surface at `/api/v2`. The spec is OpenAPI 3.1, generated live from Go types via [huma v2](https://huma.rocks/); Swagger UI is self-hosted at `/api/v2/docs`.
+
+> The legacy `/api/v1` surface has been removed. All clients must use `/api/v2`.
 
 ## Authentication
 
 API requests require a Bearer token in the Authorization header:
 
 ```bash
-curl -H "Authorization: Bearer your-api-key" http://localhost:8080/api/v1/pages
+curl -H "Authorization: Bearer your-api-key" http://localhost:8080/api/v2/pages
 ```
 
 Create API keys in the admin panel under **Admin > API Keys**.
@@ -26,17 +28,33 @@ See [[Configuration]] for API security environment variables.
 
 | Method | Endpoint | Description | Auth |
 |--------|----------|-------------|------|
-| GET | `/api/v1/pages` | List published pages | Optional |
-| GET | `/api/v1/pages/{id}` | Get page by ID | Optional |
-| GET | `/api/v1/pages/slug/{slug}` | Get page by slug | Optional |
-| POST | `/api/v1/pages` | Create page | Required |
-| PUT | `/api/v1/pages/{id}` | Update page | Required |
-| DELETE | `/api/v1/pages/{id}` | Delete page | Required |
-| GET | `/api/v1/media` | List media | Optional |
-| POST | `/api/v1/media` | Upload media | Required |
-| GET | `/api/v1/tags` | List tags | Public |
-| GET | `/api/v1/categories` | List categories (tree) | Public |
-| GET | `/api/v1/docs` | API documentation | Public |
+| GET | `/api/v2/status` | API status | Public |
+| GET | `/api/v2/auth` | Inspect the calling API key | Required |
+| GET | `/api/v2/pages` | List pages | Optional |
+| GET | `/api/v2/pages/{id}` | Get page by ID | Optional |
+| GET | `/api/v2/pages/slug/{slug}` | Get page by slug | Optional |
+| POST | `/api/v2/pages` | Create page | Required (`pages:write`) |
+| PUT | `/api/v2/pages/{id}` | Update page | Required (`pages:write`) |
+| DELETE | `/api/v2/pages/{id}` | Delete page | Required (`pages:write`) |
+| GET | `/api/v2/media` | List media | Optional |
+| GET | `/api/v2/media/{id}` | Get media by ID | Optional |
+| POST | `/api/v2/media` | Upload a single file | Required (`media:write`) |
+| POST | `/api/v2/media/batch` | Upload multiple files | Required (`media:write`) |
+| PUT | `/api/v2/media/{id}` | Update media metadata | Required (`media:write`) |
+| DELETE | `/api/v2/media/{id}` | Delete media | Required (`media:write`) |
+| GET | `/api/v2/tags` | List tags | Public |
+| GET | `/api/v2/tags/{id}` | Get tag by ID | Public |
+| POST | `/api/v2/tags` | Create tag | Required (`taxonomy:write`) |
+| PUT | `/api/v2/tags/{id}` | Update tag | Required (`taxonomy:write`) |
+| DELETE | `/api/v2/tags/{id}` | Delete tag | Required (`taxonomy:write`) |
+| GET | `/api/v2/categories` | List categories (tree or `?flat=true`) | Public |
+| GET | `/api/v2/categories/{id}` | Get category by ID | Public |
+| POST | `/api/v2/categories` | Create category | Required (`taxonomy:write`) |
+| PUT | `/api/v2/categories/{id}` | Update category | Required (`taxonomy:write`) |
+| DELETE | `/api/v2/categories/{id}` | Delete category | Required (`taxonomy:write`) |
+| GET | `/api/v2/docs` | Swagger UI | Public |
+| GET | `/api/v2/openapi.json` | OpenAPI 3.1 spec (JSON) | Public |
+| GET | `/api/v2/openapi.yaml` | OpenAPI 3.1 spec (YAML) | Public |
 
 ## Page Fields
 
@@ -67,7 +85,8 @@ Example page response (partial):
   "meta": {
     "total": 100,
     "page": 1,
-    "per_page": 20
+    "per_page": 20,
+    "pages": 5
   }
 }
 ```
@@ -84,6 +103,9 @@ Example page response (partial):
 }
 ```
 
+`code` is one of: `validation_error` (422), `not_found` (404), `forbidden` (403),
+`conflict` (409), `unauthorized` (401), `internal_error` (500).
+
 ## Pagination
 
 List endpoints support pagination via query parameters:
@@ -91,11 +113,11 @@ List endpoints support pagination via query parameters:
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `page` | Page number | `1` |
-| `per_page` | Items per page | `20` |
+| `per_page` | Items per page | `20` (pages), `50` (tags), `100` max |
 
 Example:
 ```bash
-curl "http://localhost:8080/api/v1/pages?page=2&per_page=10"
+curl "http://localhost:8080/api/v2/pages?page=2&per_page=10"
 ```
 
 ## Filtering
@@ -104,7 +126,7 @@ curl "http://localhost:8080/api/v1/pages?page=2&per_page=10"
 
 Filter content by language:
 ```bash
-curl "http://localhost:8080/api/v1/pages?language=ru"
+curl "http://localhost:8080/api/v2/pages?language=ru"
 ```
 
 See [[Multi-Language]] for language support details.
@@ -141,7 +163,20 @@ curl -H "Authorization: Bearer YOUR_API_KEY" "http://localhost:8080/health?verbo
 
 ## Built-in API Documentation
 
-Interactive API documentation is available at `/api/v1/docs` and at `/admin/docs` in the admin panel.
+Interactive API documentation is available at `/api/v2/docs` (Swagger UI, self-hosted — no CDN) and at `/admin/docs` in the admin panel.
+
+For programmatic use, the raw spec is served at two public endpoints:
+
+- `GET /api/v2/openapi.json` — JSON, ready to import into Postman / Insomnia / IDE tooling.
+- `GET /api/v2/openapi.yaml` — YAML, human-readable.
+
+```bash
+# Save the spec locally and import into any OpenAPI tool
+curl http://localhost:8080/api/v2/openapi.json > openapi.json
+```
+
+The spec is rebuilt on every request directly from the Go types in
+`internal/api/v2/{pages,media,taxonomy}`, so it cannot drift from the code.
 
 ## Security
 
