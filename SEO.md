@@ -32,6 +32,7 @@ An XML sitemap is auto-generated at `/sitemap.xml`:
 Configurable robots.txt at `/robots.txt`:
 - Automatically references the sitemap URL
 - Configurable via site settings
+- Emits a `Content-Signal:` directive declaring AI usage preferences — see [[Agent-Ready]]
 
 ## hreflang Tags
 

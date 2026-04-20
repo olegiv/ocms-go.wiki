@@ -15,6 +15,7 @@
 - [[Forms]]
 - [[Multi-Language]]
 - [[SEO]]
+- [[Agent-Ready]]
 
 **Administration**
 - [[Admin Interface]]
