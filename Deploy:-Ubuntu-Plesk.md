@@ -216,7 +216,39 @@ sudo rm -rf /var/www/vhosts/example.com/ocms
 sudo systemctl status ocms@example_com
 sudo journalctl -u ocms@example_com -n 50
 ```
-Common: missing `OCMS_SESSION_SECRET`, permission denied on data/, port in use.
+Common: missing `OCMS_SESSION_SECRET`, permission denied on data/, port in use, missing systemd drop-in (see next).
+
+### Systemd Drop-In Missing
+If the journal says `OCMS_SESSION_SECRET is not set` but `.env` exists and contains it, the per-instance drop-in is gone. Confirm:
+```bash
+sudo systemctl cat ocms@example_com                              # no User=/EnvironmentFile= lines?
+sudo ls /etc/systemd/system/ocms@example_com.service.d/ 2>&1     # "No such file or directory"?
+```
+Recreate it (copy from a working site; values come from `/etc/ocms/sites.conf`):
+```bash
+sudo mkdir -p /etc/systemd/system/ocms@example_com.service.d
+sudo tee /etc/systemd/system/ocms@example_com.service.d/instance.conf > /dev/null <<'EOF'
+[Service]
+User=<system_user>
+Group=psaserv
+WorkingDirectory=/var/www/vhosts/example.com/ocms
+EnvironmentFile=/var/www/vhosts/example.com/ocms/.env
+ReadWritePaths=/var/www/vhosts/example.com/ocms
+SyslogIdentifier=ocms-example_com
+EOF
+sudo systemctl daemon-reload
+sudo systemctl start ocms@example_com
+```
+
+### Sites Down After Reboot
+Every domain 502s after a server restart; `ocmsctl list` shows all sites `stopped`. Cause: units were never `systemctl enable`-d, so they don't auto-start at boot.
+```bash
+sudo /opt/ocms/bin/ocmsctl list                          # all "stopped"?
+sudo systemctl is-enabled 'ocms@*'                       # any "disabled"?
+sudo awk '!/^#/ && NF>0 {print $1}' /etc/ocms/sites.conf \
+  | xargs -I{} sudo systemctl enable --now ocms@{}
+```
+`healthcheck-multi.sh` does **not** revive this — it only restarts active-but-unhealthy units, not inactive/failed ones. `systemctl enable` is the only reboot-safe fix.
 
 ### 502 Bad Gateway
 ```bash
