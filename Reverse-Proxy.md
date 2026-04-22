@@ -217,6 +217,19 @@ add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 
 Note: oCMS already sets security headers (CSP, HSTS, etc.). Avoid duplicating headers between the proxy and application.
 
+## HSTS Preload
+
+oCMS emits `Strict-Transport-Security: max-age=31536000; includeSubDomains` in production. This protects returning visitors but leaves new visitors exposed on their first connection. The [HSTS preload list](https://hstspreload.org) closes that gap — major browsers ship with it baked in.
+
+To submit:
+
+1. Own the domain and serve a valid HTTPS certificate on the apex and every subdomain.
+2. Start oCMS with `OCMS_HSTS_PRELOAD=true` in production; the header becomes `max-age=31536000; includeSubDomains; preload`.
+3. Verify with `curl -sI https://example.com | grep -i strict-transport-security`.
+4. Submit at <https://hstspreload.org>.
+
+**Warning**: preload is effectively permanent. Removal takes weeks and older browsers keep pinning HTTPS for the original max-age. Do not enable unless every subdomain has TLS.
+
 ## Troubleshooting
 
 | Issue | Cause | Solution |
