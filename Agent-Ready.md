@@ -10,6 +10,7 @@ oCMS publishes a set of standards-based discovery surfaces so AI agents can find
 | Robots | `/robots.txt` | RFC 9309 |
 | Content preferences | `Content-Signal:` directive inside `/robots.txt` | [contentsignals.org](https://contentsignals.org/), draft-romm-aipref-contentsignals |
 | Homepage link header | `Link:` response header on `GET /` | RFC 8288 |
+| Markdown for Agents | `Accept: text/markdown` on `GET /` and `GET /{slug}` | [Cloudflare Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/) |
 | API Catalog | `/.well-known/api-catalog` | RFC 9727 (linkset format RFC 9264) |
 | Agent Skills index | `/.well-known/agent-skills/index.json` | [Cloudflare Agent Skills Discovery RFC v0.2.0](https://github.com/cloudflare/agent-skills-discovery-rfc) |
 | MCP Server Card | `/.well-known/mcp/server-card.json` | draft SEP-1649 |
@@ -34,6 +35,21 @@ Both keys live in the admin `Config` table and can be edited at `/admin/config`.
 
 The MCP Server Card is published with `"transport": null` — oCMS does not currently run an MCP transport (stdio or streaming HTTP). The card declares a REST fallback via `capabilities.rest.openapi` so agents that accept REST-described servers (Claude, Cursor) can still bind. When a real MCP transport ships (tracked as Phase 2), the card will start emitting the transport endpoint.
 
+## Markdown negotiation
+
+The homepage (`/`) and page routes (`/{slug}`, and their language-prefixed variants) honor `Accept: text/markdown`. When the header signals a markdown preference, the handler returns a plain-text Markdown representation in place of the HTML theme output:
+
+- `Content-Type: text/markdown; charset=utf-8`
+- `Vary: Accept` (also set on the HTML response so reverse-proxy caches keep the two representations keyed separately)
+- `X-Markdown-Tokens: <n>` — coarse whitespace-token count for agents that estimate context budget
+- HTML remains the default for any `Accept` value that does not prefer `text/markdown` (browsers with `*/*`, `text/html`, or no header)
+
+The page body is converted from stored HTML (TinyMCE output) using [`JohannesKaufmann/html-to-markdown/v2`](https://github.com/JohannesKaufmann/html-to-markdown). `<script>` and `<iframe>` are dropped by construction since CommonMark has no analogue; see the drift test `TestFrontendHandler_Page_Markdown_ScriptsStripped`.
+
+A 2 MB size cap on the input HTML guards against CPU DoS from a single oversized page; on cap overflow the handler logs the error and falls back to the HTML representation so callers never see a blank response. Authentication parity with the HTML path is enforced by running the negotiation branch **after** the draft-preview guard — drafts remain admin/editor-only in both representations.
+
+Implementation lives in `internal/seo/markdown/negotiate.go`; the wiring is in `internal/handler/frontend.go` (`Home` and `Page`).
+
 ## Agent Skills SHA-256
 
 The `sha256` field of the `ocms-rest-api` skill currently renders as an empty string. Computing the digest of the live OpenAPI bytes at request time would require cross-package access to the huma registry. A follow-up (Phase 2) will inject a precomputed digest after the API is built; the exported helper `seo.ComputeSHA256Hex` is already in place for that.
@@ -47,6 +63,10 @@ sleep 3
 
 # Link header on homepage
 curl -sI http://localhost:8080/ | grep -i '^link:'
+
+# Markdown for Agents on homepage and single page
+curl -sD- -H 'Accept: text/markdown' http://localhost:8080/ | head -20
+curl -sD- -H 'Accept: text/markdown' http://localhost:8080/<slug> | head -20
 
 # Content-Signal directive in robots.txt
 curl -s http://localhost:8080/robots.txt | grep -i '^content-signal:'
@@ -63,11 +83,10 @@ curl -s http://localhost:8080/.well-known/mcp/server-card.json | jq .
 
 ## Re-scanning
 
-After deploying changes to a public site, re-run the scanner at `https://isitagentready.com/www.example.com`. Categories that flip to pass after this change are Link headers, Content Signals, API Catalog, MCP Server Card, and Agent Skills.
+After deploying changes to a public site, re-run the scanner at `https://isitagentready.com/www.example.com`. Categories that flip to pass after this change are Link headers, Content Signals, API Catalog, MCP Server Card, Agent Skills, and Markdown for Agents (which promotes the site to Level 3 — Agent-Readable).
 
 ## Out of scope (tracked follow-ups)
 
-- **Markdown for Agents** — serve `Content-Type: text/markdown` when the request carries `Accept: text/markdown`. Requires an HTML-to-Markdown converter and cache layer; not shipped in the Phase 1 change.
 - **WebMCP** — `navigator.modelContext.provideContext()` calls on the admin dashboard to expose oCMS actions as in-browser tools. Phase 2.
 - **OAuth 2.0 / OIDC discovery** — oCMS currently authenticates via static API keys. Publishing `/.well-known/oauth-authorization-server` and `/.well-known/oauth-protected-resource` requires a real authorization server. Phase 3.
 - **Web Bot Auth** — informational only in the scan; requires a JWKS at `/.well-known/http-message-signatures-directory` and signed outbound requests. Phase 3.
