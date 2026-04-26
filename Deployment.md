@@ -16,13 +16,13 @@ oCMS can be deployed in several ways depending on your infrastructure and requir
 Build and deploy the binary directly:
 
 ```bash
-# Build for Linux
+# Build optimized static Linux AMD64 production binary
 make build-linux-amd64
 
-# Build for macOS
+# Build optimized Darwin ARM64 production binary
 make build-darwin-arm64
 
-# Build for both
+# Build Linux AMD64 + Darwin ARM64 production binaries
 make build-all-platforms
 ```
 

@@ -49,8 +49,8 @@ See [[Getting Started]] for full setup instructions.
 ### Go Code
 
 - Follow standard Go conventions
-- Run `go fmt` before committing
-- Run `go vet ./...` to check for issues
+- Run `make fmt` before committing
+- Run `make check` before handing work back
 - Use meaningful variable and function names
 - Add comments for exported functions and complex logic
 
