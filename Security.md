@@ -37,6 +37,7 @@ If you discover a security issue, please report it responsibly:
 
 - **Password Hashing**: Argon2id with secure parameters
 - **Session Management**: SCS with SQLite persistence, 24-hour lifetime
+- **Session Invalidation on Password Change**: Every password change (admin reset, self-service edit, demo rotation) bumps a per-user `session_version`; the auth middleware compares the value snapshot at login against the live row on every protected request and destroys any session whose snapshot is older. The actor's own change re-snapshots the new value into their session so they stay logged in; sibling devices for the same account drop on their next request.
 - **Role-Based Access Control**: Admin, Editor, and Public roles
 - **API Key Authentication**: Bearer token with Argon2id hashing and granular permissions
 
