@@ -2,32 +2,64 @@
 
 ## Prerequisites
 
+Prebuilt release binaries have no external runtime dependencies beyond the operating system. Set `OCMS_SESSION_SECRET` before starting the server; see [[Configuration]].
+
+Building from source requires:
+
 - Go 1.26 or later
 - [Node.js](https://nodejs.org/) (npm) for frontend dependencies
 - [sqlc](https://sqlc.dev/) for SQL code generation
 - [templ](https://templ.guide/) for type-safe HTML templates
 - [goose](https://github.com/pressly/goose) for database migrations
 - [Dart Sass](https://sass-lang.com/dart-sass) for SCSS compilation
-- [libvips](https://www.libvips.org/) for image processing (required for media library)
-
-### Installing libvips
-
-**macOS:**
-```bash
-brew install vips
-```
-
-**Ubuntu/Debian:**
-```bash
-sudo apt-get install libvips-dev
-```
-
-**Fedora:**
-```bash
-sudo dnf install vips-devel
-```
 
 ## Installation
+
+### Prebuilt binary (recommended)
+
+Download the latest release archive for your OS and architecture:
+
+```bash
+curl -L https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-amd64.tar.gz | tar -xz
+./ocms -version
+```
+
+First run:
+
+```bash
+mkdir -p data uploads custom
+
+cat > .env <<EOF
+OCMS_SESSION_SECRET=$(openssl rand -base64 32)
+OCMS_DB_PATH=./data/ocms.db
+OCMS_UPLOADS_DIR=./uploads
+OCMS_CUSTOM_DIR=./custom
+OCMS_SERVER_HOST=localhost
+OCMS_SERVER_PORT=8080
+OCMS_DO_SEED=true
+EOF
+
+./ocms
+```
+
+Open `http://localhost:8080/admin/` and log in with
+`admin@example.com` / `changeme1234`. Change the admin email and password
+immediately. Stop the foreground process with `Ctrl+C`, set
+`OCMS_DO_SEED=false` in `.env` or remove the variable, then start `./ocms`
+again for normal runs.
+
+Keep `OCMS_SESSION_SECRET` stable; regenerating it invalidates active sessions.
+Do not set `OCMS_ENV=production` for this seeded bootstrap run. Production
+startup rejects default seeded credentials.
+
+Available release archives:
+
+- `ocms-linux-amd64.tar.gz`
+- `ocms-darwin-arm64.tar.gz`
+
+`go install` is not supported for the CMS binary because Go does not run the frontend asset pipeline before evaluating `//go:embed`.
+
+### Build from source
 
 1. Clone the repository:
    ```bash
@@ -56,6 +88,11 @@ sudo dnf install vips-devel
 5. Build assets (installs npm dependencies and compiles SCSS):
    ```bash
    make assets
+   ```
+
+6. Build the production binary:
+   ```bash
+   make build-prod
    ```
 
 ## Quick Start
@@ -104,9 +141,9 @@ See [[Deploy: Fly.io]] for demo deployment details.
 | `make all` | Build the default local/dev binary |
 | `make build` | Fast local/dev build to `bin/ocms` |
 | `make build-prod` | Optimized host production build |
-| `make build-linux-amd64` | Optimized static Linux AMD64 production build |
-| `make build-darwin-arm64` | Optimized Darwin ARM64 production build |
-| `make build-all-platforms` | Build Linux AMD64 + Darwin ARM64 production binaries |
+| `make build-linux-amd64` | Optimized no-cgo Linux AMD64 production build |
+| `make build-darwin-arm64` | Optimized no-cgo Darwin ARM64 production build |
+| `make build-all-platforms` | Build no-cgo Linux AMD64 + Darwin ARM64 production binaries |
 | `make test` | Run all tests |
 | `make test-race` | Run tests with race detector |
 | `make coverage` | Run tests with coverage summary |

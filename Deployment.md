@@ -13,20 +13,29 @@ oCMS can be deployed in several ways depending on your infrastructure and requir
 
 ## Binary Deployment
 
-Build and deploy the binary directly:
+Download a prebuilt release binary for the target OS and architecture:
 
 ```bash
-# Build optimized static Linux AMD64 production binary
+curl -L https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-amd64.tar.gz | tar -xz
+./ocms -version
+```
+
+Available release archives:
+
+- `ocms-linux-amd64.tar.gz`
+- `ocms-darwin-arm64.tar.gz`
+
+The binary includes embedded core themes (`default`, `developer`) and all static assets — no additional files needed unless you use custom themes.
+
+For source builds and development-only deploys, you can still build locally:
+
+```bash
 make build-linux-amd64
-
-# Build optimized Darwin ARM64 production binary
 make build-darwin-arm64
-
-# Build Linux AMD64 + Darwin ARM64 production binaries
 make build-all-platforms
 ```
 
-The binary includes embedded core themes (`default`, `developer`) and all static assets — no additional files needed unless you use custom themes.
+`go install` is not supported for the CMS binary because Go does not run the frontend asset pipeline before evaluating `//go:embed`.
 
 ## Reverse Proxy
 

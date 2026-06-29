@@ -26,7 +26,7 @@ Access the admin panel at http://localhost:8080/admin with:
 | `docker compose --profile redis up -d` | Start with Redis caching |
 | `docker compose down` | Stop services |
 | `docker compose logs -f ocms` | View logs |
-| `docker compose pull && docker compose up -d` | Update to latest |
+| `docker compose build --pull ocms && docker compose up -d` | Rebuild local image and restart |
 
 ## Volume Mounts
 
@@ -37,6 +37,10 @@ Access the admin panel at http://localhost:8080/admin with:
 | `./custom` | `/app/custom` | Custom themes and modules |
 
 ## Building the Docker Image
+
+Docker builds use the repository source and generate `web/static/dist` inside the
+builder stage. GitHub release archives are for binary installs and are not used
+by Docker Compose.
 
 ```bash
 # Build with version info

@@ -28,7 +28,9 @@ Per site:
 
 ```bash
 # Local machine:
-make build-linux-amd64
+mkdir -p bin
+curl -L https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-amd64.tar.gz | tar -xz ocms
+mv ocms bin/ocms-linux-amd64
 scp bin/ocms-linux-amd64 user@server:/tmp/ocms
 scp scripts/deploy/* user@server:/tmp/ocms-setup/
 
@@ -45,6 +47,8 @@ for script in setup-site.sh deploy-multi.sh backup-multi.sh healthcheck-multi.sh
 done
 sudo systemctl daemon-reload
 ```
+
+For development builds, replace the release download with `make build-linux-amd64`.
 
 ### 2. Provision a Site
 
@@ -66,7 +70,22 @@ The script creates directories, generates a session secret, creates the systemd 
 
 Paste the snippet from `setup-site.sh` into **Websites & Domains → example.com → Apache & nginx Settings → Additional nginx directives**.
 
-### 5. Start the Site
+### 5. Bootstrap the Admin Account
+
+Fresh binary/server installs need a one-time seeded bootstrap before the
+production service is enabled. Keep the generated `.env` production default
+`OCMS_DO_SEED=false`; override it only for this foreground bootstrap run:
+
+```bash
+cd /var/www/vhosts/example.com/ocms
+sudo -u example_com env OCMS_ENV=development OCMS_DO_SEED=true /opt/ocms/bin/ocms
+```
+
+While the process is running, open `https://example.com/admin/` and log in with
+`admin@example.com` / `changeme1234`. Change the admin email and password, then
+stop the foreground process with `Ctrl+C`.
+
+### 6. Start the Site
 
 ```bash
 # For production (systemd)
@@ -75,10 +94,6 @@ sudo systemctl enable --now ocms@example_com
 # Check status
 sudo journalctl -u ocms@example_com -f
 ```
-
-### 6. Login
-
-Navigate to `https://example.com/admin/` with `admin@example.com` / `changeme1234`. Change the password immediately.
 
 ## ocmsctl Reference
 
