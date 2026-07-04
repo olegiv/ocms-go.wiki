@@ -50,6 +50,7 @@ startup rejects default seeded credentials.
 Available release archives:
 
 - `ocms-linux-amd64.tar.gz`
+- `ocms-linux-arm64.tar.gz`
 - `ocms-darwin-arm64.tar.gz`
 
 `go install` is not supported for the CMS binary because Go does not run the frontend asset pipeline before evaluating `//go:embed`.
@@ -137,8 +138,9 @@ See [[Deploy: Fly.io]] for demo deployment details.
 | `make build` | Fast local/dev build to `bin/ocms` |
 | `make build-prod` | Optimized host production build |
 | `make build-linux-amd64` | Optimized no-cgo Linux AMD64 production build |
+| `make build-linux-arm64` | Optimized no-cgo Linux ARM64 production build |
 | `make build-darwin-arm64` | Optimized no-cgo Darwin ARM64 production build |
-| `make build-all-platforms` | Build no-cgo Linux AMD64 + Darwin ARM64 production binaries |
+| `make build-all-platforms` | Build no-cgo Linux AMD64/ARM64 + Darwin ARM64 production binaries |
 | `make test` | Run all tests |
 | `make test-race` | Run tests with race detector |
 | `make coverage` | Run tests with coverage summary |

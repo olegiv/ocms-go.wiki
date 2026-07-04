@@ -23,6 +23,7 @@ curl -L https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-am
 Available release archives:
 
 - `ocms-linux-amd64.tar.gz`
+- `ocms-linux-arm64.tar.gz`
 - `ocms-darwin-arm64.tar.gz`
 
 The binary includes embedded core themes (`default`, `developer`) and all static assets — no additional files needed unless you use custom themes.
@@ -31,6 +32,7 @@ For source builds and development-only deploys, you can still build locally:
 
 ```bash
 make build-linux-amd64
+make build-linux-arm64
 make build-darwin-arm64
 make build-all-platforms
 ```
