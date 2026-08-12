@@ -81,6 +81,8 @@ See [[REST API]] for API documentation.
 |----------|-------------|---------|
 | `OCMS_WEBHOOK_ALLOWED_HOSTS` | Allowed destination hosts for webhook deliveries | — |
 | `OCMS_REQUIRE_WEBHOOK_ALLOWED_HOSTS` | Fail startup without destination host allowlist | `true` in production |
+| `OCMS_MIGRATOR_ALLOWED_DB_HOSTS` | Allowed source-database hosts for the Migrator module (bare hostnames/IPs, no port) | — |
+| `OCMS_REQUIRE_MIGRATOR_ALLOWED_DB_HOSTS` | Fail startup when the Migrator module is active without a source-database host allowlist | `true` in production |
 | `OCMS_WEBHOOK_FORM_DATA_MODE` | Form webhook payload mode (`redacted`/`none`/`full`) | `redacted` |
 | `OCMS_REQUIRE_WEBHOOK_FORM_DATA_MINIMIZATION` | Fail startup when form payload mode is `full` | `true` in production |
 | `OCMS_REQUIRE_HTTPS_OUTBOUND` | Require HTTPS for outbound integration URLs | `true` in production |
