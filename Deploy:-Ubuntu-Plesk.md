@@ -272,12 +272,29 @@ sudo nginx -t
 ```
 
 ### Duplicate Location "/" Error
-Plesk generates its own `location /` block. Use regex pattern:
+Plesk generates its own `location /` block. Use regex pattern, with no URI after
+the port:
 ```nginx
 location ~ ^/(.*)$ {
-    proxy_pass http://127.0.0.1:8081/$1$is_args$args;
+    proxy_pass http://127.0.0.1:8081;
 }
 ```
+
+### Images or URLs With Spaces Return 400
+A `proxy_pass` with a URI, such as `proxy_pass http://127.0.0.1:8081/$1$is_args$args;`,
+makes nginx rebuild the upstream request from the **decoded** path. A request for
+`/uploads/large/x/My%20Photo.jpg` then reaches the app with a literal space in the
+request line, which is malformed, so the app answers 400. Dropping the URI makes
+nginx forward the original request URI unchanged.
+
+Tell the two cases apart without reading config:
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' "https://example.com/uploads/large/x/a%20b.jpg"
+# 404 = encoding handled correctly; 400 = proxy_pass still has a URI
+```
+
+This stays hidden until content has filenames with spaces or other
+percent-encoded characters, so a site can run a long time before hitting it.
 
 ### Database Corruption
 ```bash
