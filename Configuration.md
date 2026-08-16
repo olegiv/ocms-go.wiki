@@ -19,7 +19,7 @@ oCMS is configured through environment variables. You can set them directly or u
 | `OCMS_LOG_LEVEL` | Log level (`debug`/`info`/`warn`/`error`) | `info` |
 | `OCMS_CUSTOM_DIR` | Directory for custom themes and modules | `./custom` |
 | `OCMS_ACTIVE_THEME` | Active theme (overrides DB/admin setting) | `default` |
-| `OCMS_SITE_URL` | Full site URL written into site config on startup (overrides DB/admin setting). The sitemap and agent-discovery documents answer 503 until it is set | - |
+| `OCMS_SITE_URL` | Full site URL written into site config on startup (overrides DB/admin setting). The sitemap and agent-discovery documents answer 503 until it is set. Scheme and host only, e.g. `https://example.com` — a path, query, fragment, credentials or an out-of-range port fails startup, because routes are served from the root | - |
 | `OCMS_UPLOADS_DIR` | Directory for uploaded media files | `./uploads` |
 | `OCMS_DO_SEED` | Seed database with default admin and config | `false` |
 | `OCMS_DEMO_MODE` | Enable demo content seeding (users, pages, media) | `false` |
