@@ -285,9 +285,18 @@ so it must carry the union of every site's modules — evicting another site's
 would ship that instance a binary without its own code. A module deleted from a
 site repo is removed on that site's next sync, tracked via
 `custom/modules/.owners`, which also makes two sites claiming the same module
-name an error rather than a silent overwrite. Every target that touches the
-shared tree — including `assets`, whose output is embedded — holds a lock for its
+name an error rather than a silent overwrite. `.templ` files are generated in the
+site repo before copying, so `make dev` and `make build` cannot disagree about
+the generated output. Every target that touches the shared tree — including
+`assets`, whose output is embedded — holds a lock (`.site-build.lock`) for its
 whole duration, so two sites cannot build into it at once.
+
+**The union lives only in this working tree.** A build sees its own site plus
+whatever earlier syncs left behind, and nothing else. After a fresh clone or a
+`git clean -fdx` in the core checkout, run `make sync-modules` from *each* site
+that owns modules before building a binary you intend to deploy — otherwise that
+binary omits the others' modules, and the deploy scripts ship it to every
+instance.
 
 Both targets require the core checkout to be a **git working tree** — git is how
 they tell oCMS's own modules from a site's copies. If it is not one, they abort
@@ -296,9 +305,11 @@ stale and delete it. They also refuse outright to overwrite a module that ships
 with oCMS, so a site module named `bookmarks` is an error rather than a silent
 clobber.
 
-Set `OCMS_DB_PATH` to an **absolute** path in each site's `.env`: `dev`/`run` run
-from inside the core checkout, so a relative path would have the migrate targets
-and the server open different databases.
+Set `OCMS_DB_PATH` in each site's `.env`. It, `OCMS_CUSTOM_DIR` and
+`OCMS_UPLOADS_DIR` are resolved against the site directory, because `dev`/`run`
+execute from inside the core checkout — without that, a relative path would have
+the migrate targets and the server open different databases, and every site
+would share one uploads directory.
 
 **The module ships to every instance.** `Registry.InitAll` runs migrations for
 *all* registered modules before it reads active status, so a module's tables are
