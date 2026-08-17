@@ -124,7 +124,7 @@ Options: `-u USER` (SSH user), `--skip-build`, `--dry-run`.
 
 ```bash
 ./scripts/deploy/deploy.sh server.example.com my_site \
-  -v /var/www/vhosts/example.com -o hosting
+  -v /var/www/vhosts/example.com/ocms -o hosting
 ```
 
 Options: `-v VHOST` (vhost path), `-o OWNER`, `--skip-binary`, `--dry-run`.
@@ -139,7 +139,7 @@ sudo /opt/ocms/deploy-multi.sh /tmp/ocms
 
 ```bash
 ./scripts/deploy/sync-prod-to-dev.sh server.example.com my_site \
-  -v /var/www/vhosts/example.com
+  -v /var/www/vhosts/example.com/ocms
 ```
 
 Options: `--no-db`, `--no-uploads`, `--no-logs`, `--sync-custom`, `--dry-run`.

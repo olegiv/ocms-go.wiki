@@ -7,7 +7,7 @@ oCMS provides an extensible module system for adding custom functionality withou
 Modules can:
 - Register public and admin HTTP routes
 - Run database migrations
-- Provide template functions for themes
+- Provide template functions for themes (built-in modules only)
 - Hook into application events
 - Include embedded i18n translations
 - Be toggled active/inactive from the admin UI
@@ -96,13 +96,24 @@ func init() {
 
 ### 4. Enable the module
 
-Add a blank import to `custom/modules/imports.go`:
+Add a registration file — one per module, never a shared list:
 
 ```go
-import (
-    _ "github.com/olegiv/ocms-go/custom/modules/mymodule"
-)
+// custom/modules/imports_mymodule.go
+package modules
+
+import _ "github.com/olegiv/ocms-go/custom/modules/mymodule"
 ```
+
+`custom/modules/*` is gitignored apart from what ships with oCMS, so a tracked
+shared file listing your module would commit a reference to a package missing
+from a fresh clone and break its build. Your own file is ignored instead.
+
+Do not implement `TemplateFuncs()`: `AllTemplateFuncs` skips inactive modules
+and `html/template` resolves names at parse time, so a theme calling one is
+silently dropped on the next restart after the module is deactivated. Avoiding
+that needs a placeholder in `internal/render` — a core edit. Expose data over a
+route instead; see [Template Functions](#template-functions--built-in-modules-only).
 
 Build and run — the module appears at **Admin > Modules**.
 
@@ -144,8 +155,13 @@ The `module.Context` provides access to application services:
 | `Store` | `*store.Queries` | SQLC-generated query methods |
 | `Logger` | `*slog.Logger` | Structured logger |
 | `Config` | `*config.Config` | Application configuration |
+| `Render` | `*render.Renderer` | Template renderer (built-in modules) |
 | `Events` | `*service.EventService` | Event logging service |
 | `Hooks` | `*HookRegistry` | Hook registration and execution |
+| `SchedulerRegistry` | `*scheduler.Registry` | Register cron jobs (may be nil in tests) |
+| `Cache` | `*cache.Manager` | Invalidate cached content (may be nil) |
+| `RedirectCacheInvalidator` | `RedirectCacheInvalidator` | Make redirect writes visible immediately (may be nil) |
+| `PublicRouteChecker` | `PublicRouteChecker` | Avoid shadowing core/module routes |
 
 ## Routes
 
@@ -219,22 +235,79 @@ Available hooks:
 - `module.HookPageBeforeRender` — triggered before a page is rendered
 - `module.HookSecurityHoneypotTriggered` — triggered when a form honeypot field is filled (see [[Module: Sentinel]])
 
-## Template Functions
+## Template Functions — built-in modules only
 
-Provide functions accessible in all theme templates:
+`module.Module` declares `TemplateFuncs()` and the built-in modules under
+`modules/` use it. **A custom module must not.**
 
-```go
-func (m *Module) TemplateFuncs() template.FuncMap {
-    return template.FuncMap{
-        "myItemCount": func() int {
-            count, _ := m.countItems()
-            return count
-        },
-    }
-}
-```
+`Registry.AllTemplateFuncs()` returns functions from *active* modules only, while
+`html/template` resolves names at *parse* time, and themes are parsed once at
+boot. So a theme calling your module function fails to parse on the next restart
+after the module is deactivated — and an unparseable theme is not an error page:
+it is dropped with one warning and the site falls back to whichever theme sorts
+first.
 
-Usage in themes: `<p>Total items: {{ myItemCount }}</p>`
+Avoiding that needs a no-op placeholder in `internal/render/render.go` — a core
+edit, enforced by `TestEveryModuleTemplateFuncHasRendererPlaceholder`. Built-ins
+can do it because they ship *with* core, so the placeholder is part of the same
+change. A custom module cannot.
+
+The same applies to layout injection: `ModuleHeadHTML`, `ModuleBodyTopHTML` and
+`ModuleBodyEndHTML` are filled from a hardcoded list of function names in
+`internal/handler/frontend.go`, so joining it means editing core too.
+
+**Expose data over a route instead.** `RegisterRoutes` gives you a public
+endpoint, `RegisterAdminRoutes` an authenticated one, and a theme can call either
+with htmx, Alpine or `fetch()`. `custom/modules/bookmarks/` shows the shape — it
+used to ship `bookmarkCount`/`bookmarkFavorites` and now serves the same data
+from `GET /bookmarks` — `?favorites=1` for the favourites, and the `total` field
+of the unfiltered response for the count.
+
+## Multi-site deployments
+
+Several sites can share one checkout of oCMS, building one binary each instance
+runs. Three consequences:
+
+**Keep module source in the site repository.** `custom/modules/*` is gitignored
+apart from what ships with oCMS, so a module dropped straight into the core tree
+is version-controlled nowhere and one `git clean -fdx` destroys it.
+
+**Use `site.mk`.** It carries the whole site build, so a site Makefile is
+normally one line — `include core/site.mk` — giving `dev`, `run`, `build*`,
+`test`, `migrate-*`, `sync-modules` and `clean-modules`. `sync-modules` copies
+the site's modules into the core tree so the compiler can see them;
+`clean-modules` removes those copies again. Override variables *before* the
+include (`.DEFAULT_GOAL` is the exception — override it after). Run `make help`
+for the target list.
+
+`sync-modules` **adds**; it does not mirror. One binary serves every instance,
+so it must carry the union of every site's modules — evicting another site's
+would ship that instance a binary without its own code. A module deleted from a
+site repo is removed on that site's next sync, tracked via
+`custom/modules/.owners`, which also makes two sites claiming the same module
+name an error rather than a silent overwrite. Every target that touches the
+shared tree — including `assets`, whose output is embedded — holds a lock for its
+whole duration, so two sites cannot build into it at once.
+
+Both targets require the core checkout to be a **git working tree** — git is how
+they tell oCMS's own modules from a site's copies. If it is not one, they abort
+rather than guess, because an incomplete list would make every core module look
+stale and delete it. They also refuse outright to overwrite a module that ships
+with oCMS, so a site module named `bookmarks` is an error rather than a silent
+clobber.
+
+Set `OCMS_DB_PATH` to an **absolute** path in each site's `.env`: `dev`/`run` run
+from inside the core checkout, so a relative path would have the migrate targets
+and the server open different databases.
+
+**The module ships to every instance.** `Registry.InitAll` runs migrations for
+*all* registered modules before it reads active status, so a module's tables are
+created in every instance's database whether or not that instance uses it. Use
+`EnvironmentChecker`/`AllowedEnvs` with a per-instance environment variable to
+keep it inactive elsewhere.
+
+See [docs/custom-modules.md](https://github.com/olegiv/ocms-go/blob/master/docs/custom-modules.md)
+for the full guide.
 
 ## Internationalization
 
@@ -258,4 +331,4 @@ func (m *Module) AllowedEnvs() []string {
 
 ## Reference Implementation
 
-See `custom/modules/bookmarks/` for a complete working example with CRUD, API, admin UI, template functions, hooks, i18n, and tests.
+See `custom/modules/bookmarks/` for a complete working example with CRUD, a public JSON API (including the `?favorites=1` filter that replaced its former template functions), admin UI, hooks, i18n, and tests.
