@@ -18,6 +18,7 @@ Modules can:
 |--------|-------------|
 | [[Module: Developer]] | Test data generation for development |
 | [[Module: DB Manager]] | Direct SQL query execution |
+| [[Module: Migrator]] | Content import from Elefant, Drupal and PHP-Nuke |
 | [[Module: Informer]] | Dismissible notification bar |
 | [[Module: Demo Mode]] | Security restrictions for public demos |
 | analytics_ext | External analytics integration |

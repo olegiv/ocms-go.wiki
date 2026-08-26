@@ -45,6 +45,7 @@
 - [[Module: Sentinel]]
 - [[Module: Developer]]
 - [[Module: DB Manager]]
+- [[Module: Migrator]]
 - [[Module: Informer]]
 - [[Module: Demo Mode]]
 

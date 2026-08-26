@@ -25,7 +25,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 
 ### [[Module System]]
 - Extensible plugin architecture with lifecycle hooks, migrations, and i18n
-- Built-in modules: [[Module: Developer|Developer]], [[Module: DB Manager|DB Manager]], [[Module: Informer|Informer]], [[Module: Demo Mode|Demo Mode]]
+- Built-in modules: [[Module: Developer|Developer]], [[Module: DB Manager|DB Manager]], [[Module: Migrator|Migrator]], [[Module: Informer|Informer]], [[Module: Demo Mode|Demo Mode]]
 
 ### [[REST API]]
 - Full CRUD API for pages, media, tags, and categories
