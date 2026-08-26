@@ -16,9 +16,11 @@ Everything an import creates is recorded, so a whole import can be undone from t
 
 ## Availability
 
-The module is **development-only by default** — it declares `development` as its only allowed environment, so it does not appear in a production build unless you deliberately enable it. It takes source database credentials and a filesystem path as input and writes directly to content tables, which is why it is scoped this way.
+The module is **inactive by default outside development** — it declares `development` as its only allowed environment. It takes source database credentials and a filesystem path as input and writes directly to content tables, which is why it is scoped this way.
 
-In production, activation additionally requires `OCMS_MIGRATOR_ALLOWED_DB_HOSTS` to be set. Startup refuses if the module is active with an empty allowlist, and toggling it on from the admin UI is refused for the same reason.
+That is a default, not a lock. The allowed-environment list is consulted only the first time a module is seen, when its row is created in the `modules` table; from then on the stored active flag wins. So on a production site the module still appears in **Admin > Modules**, listed as inactive, and an administrator can switch it on for a one-off migration. Its routes stay closed while it is inactive.
+
+In production, activating it additionally requires `OCMS_MIGRATOR_ALLOWED_DB_HOSTS` to be set — the admin UI refuses the toggle without it, and the server refuses to start if the module is active while the allowlist is empty. See [Importing into production](#importing-into-production) below, where that second rule has an ordering consequence.
 
 All routes are admin-only. **Editors cannot reach `/admin/migrator`**, even though other module admin pages are editor-accessible.
 
@@ -128,6 +130,42 @@ How content maps across:
 PHP-Nuke serves content from query strings such as `modules.php?name=News&file=article&sid=12`, which cannot be expressed as a page alias, so no URL aliases are created. Preserving old inbound links is a [[Reverse Proxy]] concern.
 
 Not imported: phpBB forums, the 4nAlbum photo gallery, comments, links, downloads, FAQs, journals, blocks, banners, polls, and the statistics tables.
+
+## Importing into production
+
+A source database usually lives on a developer's machine, not somewhere the production server can
+reach — so the practical question is how to get migrated content onto a live site that already has
+content worth keeping.
+
+Running the migrator **on the production server**, with the source database reached through a
+reverse SSH tunnel, is generally the best answer. Content merges into the live site natively,
+slug collisions are suffixed rather than overwritten, media is imported at full fidelity, and the
+per-source undo below still works. Because an import is a background job rather than a request,
+it is not subject to the server's request timeout, which is what makes this preferable to
+exporting an archive and uploading it (see [[Import-Export]] for that route and its size limits).
+
+1. **Back up first.** On a Plesk deployment, `backup-multi.sh` takes a checked SQLite snapshot and
+   a tar of `uploads/`; run it by hand rather than waiting for the nightly cron.
+2. **Copy the source files** to a temporary directory on the server, e.g.
+   `rsync -az /path/to/legacy-site/ user@server:/tmp/legacy-src/`.
+3. **Set the environment** on the instance and restart it:
+   `OCMS_MIGRATOR_ALLOWED_DB_HOSTS=127.0.0.1` and the source's files variable, e.g.
+   `PHPNUKE_FILES=/tmp/legacy-src`. The files variable does double duty — it authorizes the path
+   as a trusted media root and pre-fills the form field.
+4. **Open a reverse tunnel** from the machine holding the database:
+   `ssh -N -R 3307:127.0.0.1:3306 user@server`. The server's `127.0.0.1:3307` now reaches it.
+   `ssh -R` binds to loopback on the remote by default, so nothing is exposed publicly.
+5. **Activate the module**, test the connection, and run the import, using host `127.0.0.1` and
+   port `3307`. Leave **Skip existing** on for a first run against live content.
+
+> **Tear down in this order.** Deactivate the module in Admin > Modules *first*, and only then
+> remove `OCMS_MIGRATOR_ALLOWED_DB_HOSTS` from the environment. Doing it the other way round
+> leaves the site with an active migrator and no allowlist, which makes the server refuse to
+> start. Afterwards, close the tunnel and delete the temporary source directory.
+
+If a long-lived SSH session is unwelcome, the alternative is to `mysqldump` the source, load it
+into a temporary database on the server itself, point the migrator at `127.0.0.1:3306`, and drop
+it when finished.
 
 ## Undoing an import
 
