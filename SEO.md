@@ -20,6 +20,31 @@ Full support for social media sharing optimization:
 - **og:image** — Featured image for social sharing (uses `large` variant from [[Media Library]])
 - **Twitter Card** — Automatic Twitter Card meta tags
 
+## Structured data and breadcrumbs
+
+Language homepages emit WebSite JSON-LD with the localized site name and
+description and the configured root site URL. No SearchAction is advertised.
+Published content retains Article metadata and adds BreadcrumbList. Blog,
+category and tag archives emit BreadcrumbList alone.
+
+Posts show Home → Blog → Post. Static pages and category/tag archives show
+Home → Current page. Labels follow the content language. Pagination keeps the
+same trail and uses the current canonical destination; a page canonical override
+also becomes its structured destination.
+
+New schemas require `site_url` to be an HTTP(S) origin without credentials,
+query, fragment or subdirectory. Invalid origins omit them. Draft previews
+retain their existing Article metadata only; search, form and error pages do
+not receive new schemas. JSON-LD stays in one CSP nonce-bearing script.
+
+The default, developer, starter and fallback renderers include accessible
+visible trails. Custom HTML themes can render `.Breadcrumbs` and
+`.BreadcrumbLabel`; see [[Theme-System]].
+
+Validate posts and archives with Google's
+[Rich Results Test](https://search.google.com/test/rich-results), and homepage
+WebSite data with the [Schema Markup Validator](https://validator.schema.org/).
+
 ## Sitemap
 
 An XML sitemap is auto-generated at `/sitemap.xml`:

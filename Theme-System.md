@@ -203,6 +203,9 @@ Common data available in all templates:
 | `.LangPrefix` | string | URL prefix for current language |
 | `.MetaDescription` | string | Page meta description |
 | `.Canonical` | string | Canonical URL |
+| `.JSONLD` | template.JS | Serialized schema object or array; render in one nonce-bearing script |
+| `.Breadcrumbs` | array of FrontendBreadcrumb | Visible trail steps: Label, URL and Active |
+| `.BreadcrumbLabel` | string | Localized accessible navigation label |
 | `.FeedLinks` | array of `FeedLink` | Current-language site subscriptions, plus contextual category/tag subscriptions; each link has `Title`, `MIMEType` and absolute `URL` |
 | `.Page` | object | Current page data |
 | `.Pages` | array | List of pages (list/archive views) |
@@ -247,6 +250,24 @@ Place translations in `locales/{lang}/messages.json`. See [[Internationalization
 | `sidebar.categories` | Categories |
 | `sidebar.tags` | Tags |
 
+## Structured data and breadcrumb trails
+
+`.JSONLD` is serialized HTML-safe JSON, either one object or an array. Render
+it directly in the existing `application/ld+json` script with `.CSPNonce`; do
+not marshal it again or assume it always contains Article. See [[SEO]].
+
+`.Breadcrumbs` contains `{Label, URL, Active}` steps and `.BreadcrumbLabel`
+provides the localized navigation landmark label. Copy the starter theme's
+`partials/breadcrumbs.html` and include `{{template "breadcrumbs.html" .}}`
+inside the main content container. Link preceding items, render the active item
+as text with `aria-current="page"`, and hide separators from assistive technology.
+
+Home and Blog labels come from the content language. The current label is the
+content or taxonomy name. `breadcrumb.aria_label` is translated as Breadcrumb
+in English and Навигация in Russian; `frontend.home` and `frontend.blog` supply
+the preceding labels. Invalid site origins suppress the new schemas while
+visible navigation remains available.
+
 ## Static Assets
 
 Static files live in `static/` and are served at `/themes/{name}/static/`:
@@ -258,6 +279,17 @@ Static files live in `static/` and are served at `/themes/{name}/static/`:
 ```
 
 Note: Alpine.js and htmx are already loaded by oCMS — no need to include them.
+
+### Cache busting
+
+Theme assets are cached for 30 days, and `/static/dist/` assets for one year.
+A changed stylesheet needs a changed URL to reach returning visitors.
+The shipped HTML themes append `?v={{with .Site.Theme}}{{.Version}}{{end}}`
+to their theme stylesheet URLs. Bump `theme.json` whenever those assets change
+and restart the process so the loaded version changes. Custom overrides should
+retain the version suffix. The templ and fallback layouts use the existing
+startup cache-busting helper for `/static/dist/main.css`; restarting the process
+changes its `?v=` token.
 
 ## Overriding Core Themes
 
