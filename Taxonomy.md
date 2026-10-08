@@ -18,6 +18,15 @@ Tags provide flat (non-hierarchical) content classification:
 - **Translation** — Tags can be translated into multiple languages
 - **Admin Management** — Full CRUD at `/admin/tags`
 
+## Post subscriptions
+
+Categories provide `/category/{slug}/rss.xml` and `/category/{slug}/atom.xml`;
+tags provide `/tag/{slug}/rss.xml` and `/tag/{slug}/atom.xml`. Each subscription
+contains up to 20 published posts after language, taxonomy and visibility
+filtering. Other active languages use their URL prefix, for example
+`/ru/category/tech-ru/rss.xml`. Missing terms and terms from another language
+return 404. Archive layouts advertise these contextual links. See [[Feeds]].
+
 ## API Access
 
 Both categories and tags are accessible via the [[REST API]]:

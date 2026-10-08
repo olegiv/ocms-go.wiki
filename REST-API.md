@@ -56,6 +56,23 @@ See [[Configuration]] for API security environment variables.
 | GET | `/api/v2/openapi.json` | OpenAPI 3.1 spec (JSON) | Public |
 | GET | `/api/v2/openapi.yaml` | OpenAPI 3.1 spec (YAML) | Public |
 
+## Public content feeds
+
+RSS/Atom subscriptions are public frontend routes and require no API key:
+
+| Method | Endpoint | Format |
+|--------|----------|--------|
+| GET / HEAD | `/rss.xml` | RSS 2.0 |
+| GET / HEAD | `/atom.xml` | Atom 1.0 |
+| GET / HEAD | `/category/{slug}/rss.xml` | RSS 2.0 |
+| GET / HEAD | `/category/{slug}/atom.xml` | Atom 1.0 |
+| GET / HEAD | `/tag/{slug}/rss.xml` | RSS 2.0 |
+| GET / HEAD | `/tag/{slug}/atom.xml` | Atom 1.0 |
+
+Other active languages use their URL prefix, such as `/ru/rss.xml`. Unprefixed
+feeds always use the default language. See [[Feeds]] for summaries, visibility,
+configured-origin URLs, validators and failure responses.
+
 ## Page Fields
 
 Page responses and create/update requests include the following video fields:

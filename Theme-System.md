@@ -156,6 +156,9 @@ The base layout must include integration hooks for oCMS features:
 <head>
     <meta name="description" content="{{.MetaDescription}}">
     <link rel="canonical" href="{{.Canonical}}">
+    {{range .FeedLinks}}
+    <link rel="alternate" type="{{.MIMEType}}" title="{{.Title}}" href="{{.URL}}">
+    {{end}}
     <meta property="og:title" content="{{.Title}}">
     <link rel="stylesheet" href="/themes/mytheme/static/css/theme.css">
 
@@ -200,6 +203,7 @@ Common data available in all templates:
 | `.LangPrefix` | string | URL prefix for current language |
 | `.MetaDescription` | string | Page meta description |
 | `.Canonical` | string | Canonical URL |
+| `.FeedLinks` | array of `FeedLink` | Current-language site subscriptions, plus contextual category/tag subscriptions; each link has `Title`, `MIMEType` and absolute `URL` |
 | `.Page` | object | Current page data |
 | `.Pages` | array | List of pages (list/archive views) |
 | `.Categories` | array | Available categories |
@@ -211,6 +215,14 @@ Common data available in all templates:
 | `.Pagination` | object | Pagination state |
 | `.SearchQuery` | string | Current search term |
 | `.Year` | int | Current year |
+
+### Feed Discovery
+
+The base layout example renders `.FeedLinks` in `<head>`. Core themes, the
+starter and fallback layout already include feed discovery. The list is empty
+when the configured site origin is missing or invalid. Existing custom themes
+can add the same loop to advertise subscriptions. See [[Feeds]] for endpoints,
+visibility and HTTP behavior.
 
 ## Translations
 

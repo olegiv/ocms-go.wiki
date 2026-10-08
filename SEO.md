@@ -27,6 +27,14 @@ An XML sitemap is auto-generated at `/sitemap.xml`:
 - Automatically updated when content changes
 - Cached for performance (see [[Caching]])
 
+## RSS and Atom feeds
+
+Public post subscriptions are available at `/rss.xml` and `/atom.xml`, with
+category/tag scopes and active-language prefixes. Themes advertise site and
+contextual subscriptions through `<link rel="alternate">` discovery links.
+**NoIndex** remains an indexing directive; **Exclude from lists** removes a post
+from subscriptions. See [[Feeds]] for endpoint and content rules.
+
 ## Robots.txt
 
 Configurable robots.txt at `/robots.txt`:

@@ -34,6 +34,9 @@ A lightweight content management system built with Go, featuring a modern admin 
 ### [[SEO]]
 - Meta tags, Open Graph, Twitter Cards, auto-generated sitemap, and robots.txt
 
+### [[Feeds]]
+- RSS 2.0 and Atom 1.0 subscriptions for published posts, by site, category or tag, in every active language
+
 ### [[Multi-Language]]
 - Content translation, language-prefixed URLs, RTL support, admin UI localization
 
@@ -57,6 +60,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 | [[Configuration]] | Environment variables reference |
 | [[Docker]] | Docker and Docker Compose setup |
 | [[REST API]] | API endpoints and authentication |
+| [[Feeds]] | Public RSS/Atom endpoints, summaries and HTTP revalidation |
 | [[Theme System]] | Creating and customizing themes |
 | [[Module System]] | Building custom modules |
 | [[Deployment]] | Production deployment guides |

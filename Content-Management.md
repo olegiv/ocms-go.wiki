@@ -13,6 +13,15 @@ oCMS provides a comprehensive content management system for creating and publish
 - **Video Embedding** — Embed YouTube, Vimeo, and Dailymotion videos with responsive rendering and optional titles
 - **Editable Dates** — Override created_at and published_at timestamps in the page editor
 
+## RSS and Atom subscriptions
+
+[[Feeds]] expose the latest 20 published posts site-wide or by category/tag in
+each active language. Entries use the saved summary, or a plain-text body
+excerpt of at most 300 Unicode characters. Drafts, scheduled-but-unpublished
+posts, static pages and posts marked **Exclude from lists** are omitted.
+**NoIndex** does not remove a public post from feeds. Publishing, editing,
+unpublishing, deletion and taxonomy changes appear on the next request.
+
 ## Full-Text Search
 
 Built-in SQLite FTS5 search provides fast content discovery across all published pages. Search indexes page titles and body content.

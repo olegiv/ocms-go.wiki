@@ -37,6 +37,13 @@ The admin dashboard at `/admin/` provides:
 - `/admin/import` — Content import
 - `/admin/docs` — Site documentation
 
+## Feed documentation
+
+`/admin/docs` lists the public RSS/Atom site, category and tag endpoints in
+English and Russian. Feeds are built into core and need no module activation or
+new admin setting; configure the existing site URL and publish posts to make
+subscriptions available. See [[Feeds]] for content and language rules.
+
 ## Bulk Actions
 
 Bulk multi-select and bulk delete/revoke are available on delete-capable paged admin lists.

@@ -14,6 +14,12 @@ Supported sources:
 
 Everything an import creates is recorded, so a whole import can be undone from the admin UI later. See [[Module System]] for how modules are registered and toggled.
 
+## Reserved feed routes
+
+Imports reserve the core RSS/Atom paths (`/rss.xml`, `/atom.xml`, category and
+tag subscriptions, and language-prefixed equivalents). Legacy aliases and
+redirects cannot shadow these routes. See [[Feeds]] for the endpoint list.
+
 ## Availability
 
 The module is **inactive by default outside development** — it declares `development` as its only allowed environment. It takes source database credentials and a filesystem path as input and writes directly to content tables, which is why it is scoped this way.
