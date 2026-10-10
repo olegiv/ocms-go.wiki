@@ -18,11 +18,15 @@ When `OCMS_DEMO_MODE=true`, destructive and sensitive operations are blocked:
 | API key management | Full access | **Blocked** |
 | Webhook management | Full access | **Blocked** |
 | Module management | Full access | **Blocked** |
+| Theme import/deletion | Admin access | **Blocked** |
 | Cache clearing | Full access | **Blocked** |
 | Data export/import | Full access | **Blocked** |
 | Delete tags/categories | Allowed | **Blocked** |
 | Delete menus/items | Allowed | **Blocked** |
 | Delete forms/widgets | Allowed | **Blocked** |
+
+Theme import and delete controls are hidden in demo mode, and requests to their
+endpoints are blocked. Themes remain available for browsing. See [[Theme System]].
 
 ## Enabling Demo Mode
 

@@ -21,6 +21,8 @@ A lightweight content management system built with Go, featuring a modern admin 
 
 ### [[Theme System]]
 - Multiple themes with settings, template overrides, static assets, and widget areas
+- Admin import of `.tar.gz` HTML themes and deletion of inactive custom themes without a restart
+- Bundled Tiny Sample archive for trying theme import and activation
 - [[Internationalization]] support for theme translations
 
 ### [[Module System]]

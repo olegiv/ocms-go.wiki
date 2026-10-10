@@ -27,7 +27,9 @@ The admin dashboard at `/admin/` provides:
 - `/admin/users` — User management
 - `/admin/languages` — Language management
 - `/admin/config` — Site configuration
-- `/admin/themes` — Theme list and activation
+- `/admin/themes` — Theme list, activation, archive import, and inactive custom theme deletion
+- `POST /admin/themes/import` — Install a validated `.tar.gz` HTML theme
+- `POST /admin/themes/{name}/delete` — Delete an inactive custom theme after confirmation
 - `/admin/modules` — Module list and toggle
 - `/admin/api-keys` — API key management
 - `/admin/webhooks` — Webhook management
@@ -36,6 +38,19 @@ The admin dashboard at `/admin/` provides:
 - `/admin/export` — Content export
 - `/admin/import` — Content import
 - `/admin/docs` — Site documentation
+
+## Theme Management
+
+At **Admin > Themes**, upload a `.tar.gz` and activate the newly installed
+theme. Import does not activate it automatically and needs no server restart.
+Delete controls appear for inactive custom themes; active and core themes are
+protected, including custom overrides of core themes. Deletion retains saved
+settings and widgets for reinstallation.
+
+Import and deletion require an administrator and CSRF validation and are
+disabled in [[Module: Demo Mode|demo mode]]. The admin labels and feedback are
+available in English and Russian. See [[Theme System]] for archive limits,
+packaging rules, and the bundled Tiny Sample archive.
 
 ## Feed documentation
 

@@ -5,9 +5,86 @@ oCMS supports multiple themes with settings, template overrides, static assets, 
 ## Overview
 
 - **Core themes** (`default`, `developer`) are embedded in the binary
-- **Custom themes** live in `custom/themes/` and are loaded at startup
+- **Custom themes** live in `custom/themes/`; they load at startup or immediately after an admin import
 - Custom themes with the same name as core themes take priority
 - No Go code needed for custom themes — just templates, JSON, CSS, and JS
+
+## Import a Theme
+
+Administrators can upload a `.tar.gz` at **Admin > Themes** without SSH or a
+server restart. An import installs the theme **inactive**; click **Activate** to
+use it. `OCMS_ACTIVE_THEME`, when set, takes precedence over the admin selection
+at startup.
+
+The repository includes a ready-to-upload
+[Tiny Sample archive](https://github.com/olegiv/ocms-go/blob/master/examples/themes/tiny-sample.tar.gz)
+at `examples/themes/tiny-sample.tar.gz`. It has seven required page templates,
+responsive CSS, and an SVG preview, with no JavaScript or external asset
+dependencies. Its identifier is `tiny-sample`, distinct from the existing
+`starter` theme. The archive is kept outside `custom/themes/`, so it is not
+already installed. Its labels are English; public forms, widgets, custom menus,
+and theme settings are omitted.
+
+### Archive Format
+
+Package exactly one named theme directory:
+
+```text
+mytheme/
+  theme.json
+  templates/
+    layouts/base.html
+    pages/{home,page,list,404,category,tag,search}.html
+    partials/                 (optional)
+  static/                     (optional)
+  locales/                    (optional)
+```
+
+The directory name is the identifier: 1–64 characters matching
+`[a-z0-9][a-z0-9_-]{0,63}`. `theme.json` needs nonempty `name` and `version`
+values; `engine` must be `html` or omitted. Each required page must define a
+`{{define "content"}}` block; the base layout includes
+`{{template "content" .}}`. Templates are parsed with the site's registered
+functions before installation. Parsing checks syntax and structure; rendering
+still depends on the supplied page data.
+
+From the directory containing the theme, run:
+
+```bash
+COPYFILE_DISABLE=1 tar -czf mytheme.tar.gz mytheme
+```
+
+`COPYFILE_DISABLE=1` excludes macOS metadata files; any `._*` entries that are
+present are ignored during import but still count toward the limits. Imports are limited to
+**20 MiB compressed**, **100 MiB decompressed** (including tar headers and
+padding), and **2,000 entries**. Only regular files and directories are
+accepted. Links, special and sparse files, duplicate paths, multiple roots,
+absolute paths, and traversal paths are rejected. File/directory modes become
+0644/0755; archive ownership is ignored. Existing theme directories and embedded
+theme names cannot be replaced through an upload.
+
+The process needs write access to `OCMS_CUSTOM_DIR/themes` and, when creating
+that directory, its parent. Import validates in a private staging directory,
+then installs by atomic rename. The theme is immediately available and survives
+restart. These controls assume a single running instance; administrators are
+trusted to install HTML and JavaScript.
+
+## Delete a Theme
+
+Click **Delete** on an **inactive custom theme** and confirm the dialog. Active
+themes, core themes, and custom overrides of core themes are protected. Activate
+another theme before deleting the current custom theme. Saved theme settings
+and widgets remain in the database for reinstallation.
+
+Deletion hides and unregisters the theme before removing its files. Cleanup
+failures are logged; the theme remains unavailable. Archive and theme-name
+problems are reported in the admin; other failures show a generic message and
+are written to the server log. Hidden `.theme-import-*`
+and `.theme-delete-*` directories left after a crash are ignored at startup and
+may be removed while the server is stopped.
+
+Import and deletion are disabled in [[Module: Demo Mode|demo mode]]. These
+features do not include browser file editing, replacement, creation, or export.
 
 ## Quick Start
 
