@@ -6,7 +6,7 @@ oCMS is configured through environment variables. You can set them directly or u
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `OCMS_SESSION_SECRET` | Secret key for session encryption (min 32 bytes; placeholder values from example files are refused, and the public test-suite secret is refused in production) | — |
+| `OCMS_SESSION_SECRET` | Server secret that keys CSRF protection; sessions are stored server-side (min 32 bytes; placeholder values from example files are refused, and the public test-suite secret is refused in production) | — |
 
 ## Core Settings
 
