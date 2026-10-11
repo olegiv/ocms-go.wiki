@@ -193,7 +193,7 @@ by implementing `module.EditorAccessible`:
 func (m *Module) EditorAdminRoutes() bool { return true }
 ```
 
-A startup test keeps an explicit list of the modules that opt in, so widening
+A drift test in `cmd/ocms` keeps an explicit list of the modules that opt in, so widening
 access to editors is always a reviewed change.
 
 ## Database Migrations

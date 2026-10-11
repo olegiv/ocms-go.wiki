@@ -78,7 +78,7 @@ Account lockout prevents password guessing attacks by temporarily blocking login
 
 ## Session Lifetime
 
-Admin sessions are stored server-side. A session ends after **24 hours** regardless of activity, and after **2 hours** without any request; each request renews the idle window.
+Sessions are stored server-side; the session row holds the data and the cookie only carries its token. A session ends after **24 hours** regardless of activity, and after **2 hours** without any request; each request renews the idle window. This applies to every session, admin and public alike.
 
 ## Event Logging
 
