@@ -70,8 +70,10 @@ absolute paths, and traversal paths are rejected. File/directory modes become
 0644/0755; archive ownership is ignored. Existing theme directories and embedded
 theme names cannot be replaced through an upload.
 
-The process needs write access to `OCMS_CUSTOM_DIR/themes` and, when creating
-that directory, its parent. Import validates in a private staging directory,
+The process needs write access to `OCMS_CUSTOM_DIR/themes`; the first import
+creates `OCMS_CUSTOM_DIR` and its `themes` directory when they do not exist
+yet, so it also needs write access to their parent in that case. Import
+validates in a private staging directory,
 then installs by atomic rename. The theme is immediately available and survives
 restart. These controls assume a single running instance; administrators are
 trusted to install HTML and JavaScript.
