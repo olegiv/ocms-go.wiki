@@ -110,7 +110,7 @@ The login protection middleware checks headers in this order:
 
 Before exposing oCMS to the public internet, work through this list:
 
-1. **Rotate the seed admin password.** `OCMS_DO_SEED=true` provisions `admin@example.com` with the public password `changeme1234`. Log in and change both the email and password on `/admin/users` before anything else. Production startup blocks seeding unless demo mode is explicitly enabled, so the exposure window is limited to initial-setup runs — but the first admin session still has to rotate.
+1. **Rotate the seed admin password.** `OCMS_DO_SEED=true` provisions `admin@example.com` with the public password `changeme1234`. Log in and change both the email and password on `/admin/users` before anything else. Production startup blocks seeding unless demo mode is explicitly enabled, so the exposure window is limited to initial-setup runs — but the first admin session still has to rotate. Once any administrator account exists, seeding no longer recreates `admin@example.com`, so renaming or replacing it is permanent even if the flag stays on.
 2. Set `OCMS_SESSION_SECRET` to a freshly generated 32-byte value (`openssl rand -base64 32`).
 3. Set `OCMS_ENV=production` so all security defaults apply.
 4. Configure `OCMS_TRUSTED_PROXIES` if running behind a reverse proxy — otherwise client IPs used by rate limiting collapse to a single bucket. See [[Reverse-Proxy]].

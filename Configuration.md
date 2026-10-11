@@ -6,7 +6,7 @@ oCMS is configured through environment variables. You can set them directly or u
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `OCMS_SESSION_SECRET` | Secret key for session encryption (min 32 bytes) | — |
+| `OCMS_SESSION_SECRET` | Secret key for session encryption (min 32 bytes; placeholder values from example files are refused, and the public test-suite secret is refused in production) | — |
 
 ## Core Settings
 
@@ -103,7 +103,7 @@ See [[GeoIP]] for setup instructions.
 Create a `.env` file for production:
 
 ```bash
-OCMS_SESSION_SECRET=your-secure-secret-key-at-least-32-bytes
+OCMS_SESSION_SECRET=<output of: openssl rand -base64 32>
 OCMS_ENV=production
 OCMS_DO_SEED=false
 OCMS_ACTIVE_THEME=default

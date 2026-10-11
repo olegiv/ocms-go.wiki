@@ -184,7 +184,17 @@ func (m *Module) RegisterAdminRoutes(r chi.Router) {
 }
 ```
 
-Admin routes are prefixed with `/admin/` automatically.
+Admin routes are prefixed with `/admin/` automatically. The registry mounts
+them **admin-only**: editors receive `403 Forbidden` unless the module opts in
+by implementing `module.EditorAccessible`:
+
+```go
+// EditorAdminRoutes lets editors use this module's admin routes.
+func (m *Module) EditorAdminRoutes() bool { return true }
+```
+
+A startup test keeps an explicit list of the modules that opt in, so widening
+access to editors is always a reviewed change.
 
 ## Database Migrations
 

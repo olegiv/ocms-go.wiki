@@ -15,6 +15,7 @@ This module allows administrators to:
 - Support for SELECT, INSERT, UPDATE, DELETE, PRAGMA, EXPLAIN, and WITH statements
 - Tabular display of SELECT query results
 - Row count and execution time metrics
+- Results capped at 1,000 rows (larger results are flagged as truncated) and a 10-second statement timeout
 - Query history with click-to-reload functionality
 - Keyboard shortcut (Ctrl+Enter) for quick execution
 
@@ -86,4 +87,5 @@ FROM pages ORDER BY created_at DESC LIMIT 10;
 - Protected by admin authentication middleware (admin users only)
 - CSRF validation on POST requests
 - Complete query history logging for audit purposes
-- Can be toggled off from **Admin > Modules**
+- Inactive by default on new installs; enable it from **Admin > Modules** only while it is needed
+- Results are capped at 1,000 rows and each statement is cancelled after 10 seconds

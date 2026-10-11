@@ -16,6 +16,12 @@ server restart. An import installs the theme **inactive**; click **Activate** to
 use it. `OCMS_ACTIVE_THEME`, when set, takes precedence over the admin selection
 at startup.
 
+An imported theme runs with the site's full privileges (template functions such
+as `safeHTML`, same-origin scripts), so a malicious archive is equivalent to an
+administrator account. The form says so, and every import must be confirmed with
+the administrator's current password. Install only archives you trust and have
+reviewed.
+
 The repository includes a ready-to-upload
 [Tiny Sample archive](https://github.com/olegiv/ocms-go/blob/master/examples/themes/tiny-sample.tar.gz)
 at `examples/themes/tiny-sample.tar.gz`. It has seven required page templates,

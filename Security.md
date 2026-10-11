@@ -144,7 +144,7 @@ Subscribe to repository releases to receive security update notifications.
 
 ## Production Security Checklist
 
-- [ ] Set strong `OCMS_SESSION_SECRET` (32+ bytes)
+- [ ] Set strong `OCMS_SESSION_SECRET` (32+ bytes from `openssl rand -base64 32`; placeholders and the test-suite secret are refused)
 - [ ] Set `OCMS_ENV=production`
 - [ ] Configure `OCMS_TRUSTED_PROXIES`
 - [ ] Enable SSL/TLS with valid certificate
