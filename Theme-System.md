@@ -24,9 +24,10 @@ reviewed.
 
 The repository includes a ready-to-upload
 [Tiny Sample archive](https://github.com/olegiv/ocms-go/blob/master/examples/themes/tiny-sample.tar.gz)
-at `examples/themes/tiny-sample.tar.gz`. It has seven required page templates,
-responsive CSS, and an SVG preview, with no JavaScript or external asset
-dependencies. Its identifier is `tiny-sample`, distinct from the existing
+at `examples/themes/tiny-sample.tar.gz`. The import card links to it, and the
+[examples README](https://github.com/olegiv/ocms-go/blob/master/examples/README.md)
+describes it. It has seven required page templates, responsive CSS, and an SVG
+preview, with no JavaScript or external asset dependencies. Its identifier is `tiny-sample`, distinct from the existing
 `starter` theme. The archive is kept outside `custom/themes/`, so it is not
 already installed. Its labels are English; public forms, widgets, custom menus,
 and theme settings are omitted.
