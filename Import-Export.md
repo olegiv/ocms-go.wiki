@@ -103,7 +103,7 @@ Creates a `.zip` archive containing `export.json` (content data) and `media/` (a
 
 1. Navigate to **Admin > Config > Import**
 2. Upload your export file (JSON or ZIP)
-3. Click **Validate** to preview changes
+3. Click **Validate** to preview changes. The uploaded file is kept for two hours on the instance that received it, so a load-balanced deployment must route the validate and import steps of one session to the same instance (sticky sessions)
 4. Configure import options
 5. Click **Import**
 

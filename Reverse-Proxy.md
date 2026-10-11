@@ -94,7 +94,7 @@ sudo systemctl reload nginx
 
 ### Load Balancing
 
-For multiple oCMS instances (requires [[Caching|Redis for distributed caching]]):
+For multiple oCMS instances (requires [[Caching|Redis for distributed caching]]). Content imports stage the uploaded file on the instance that received it, so route one administrator session to the same instance (for example `ip_hash` or a cookie-based `sticky` directive) or run imports against a single instance:
 
 ```nginx
 upstream ocms_backend {
