@@ -20,6 +20,7 @@
 
 **Administration**
 - [[Admin Interface]]
+- [[Account Dashboard]]
 - [[Import-Export]]
 - [[Caching]]
 - [[Scheduler]]

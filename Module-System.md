@@ -351,6 +351,30 @@ func (m *Module) AllowedEnvs() []string {
 }
 ```
 
+## Third-Party Hosts (Content-Security-Policy)
+
+The base Content-Security-Policy is first-party: it allows Google Fonts for
+themes and YouTube frames for page content, and nothing else from other hosts.
+A module that loads a script, stylesheet, frame or API call from another host
+implements `module.CSPSourcer`; its sources are added to the policy only while
+the module is active:
+
+```go
+func (m *Module) CSPSources() map[string][]string {
+    hosts := []string{"https://widget.example.com"}
+    return map[string][]string{
+        "script-src":  hosts,
+        "connect-src": hosts,
+    }
+}
+```
+
+The policy is assembled for every response, so toggling the module in
+**Admin > Modules** takes effect without a restart. For built-in modules,
+`TestModuleThirdPartyHostsAreInCSPSources` fails when module source loads a
+host its `CSPSources` does not allow, and `TestBaseCSPHostsAreFirstPartyOrContent`
+fails when a module host is added to the base policy instead.
+
 ## Reference Implementation
 
 See `custom/modules/bookmarks/` for a complete working example with CRUD, a public JSON API (including the `?favorites=1` filter that replaced its former template functions), admin UI, hooks, i18n, and tests.

@@ -2,6 +2,16 @@
 
 oCMS provides a modern admin panel built with HTMX and Alpine.js.
 
+## Login and Account Access
+
+Administrators and editors land at `/admin` after login. Public users land at
+`/account` and cannot access administration. An authenticated visit to `/login`
+uses the same destinations. See [[Login Security]].
+
+The [[Account Dashboard]] reuses the admin header, collapsible sidebar, cards and
+mobile navigation with account-only links. Administrators and editors can visit
+it directly; their normal admin navigation remains available at `/admin`.
+
 ## Dashboard
 
 The admin dashboard at `/admin/` provides:

@@ -2,6 +2,27 @@
 
 oCMS includes built-in protection against brute force attacks and DDoS on the login form.
 
+## Login Destinations
+
+Successful login and visits to `/login` with an existing session use the same
+role-based destinations:
+
+| Role | Destination | Access |
+|------|-------------|--------|
+| Administrator (`admin`) | `/admin` | Full administration |
+| Editor (`editor`) | `/admin` | Content management; administrator-only routes remain forbidden |
+| Public (`public`) | `/account` | Own account overview; no administration access |
+| Unrecognized role | `/` | No account dashboard or administration access |
+
+Destinations are fixed internal paths. Login query parameters and form fields
+cannot override them. The [[Account Dashboard]] shares the admin layout with
+account-only navigation, English/Russian language selection and POST logout.
+
+Account access reloads the user and role from the database. Demoting an editor
+to public removes administration access immediately and changes the login
+destination to `/account`. Deleted users and sessions invalidated by password
+changes must sign in again. See [[Security]] for session invalidation details.
+
 ## Overview
 
 The login protection system provides two layers of defense:

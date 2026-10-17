@@ -80,6 +80,18 @@ Languages are indicated in URLs using prefixes:
 - Default language: `/about-us`
 - Other languages: `/ru/about-us`, `/de/about-us`
 
+### Reserved Route Names
+
+Core route names cannot be activated as language codes or used as page slugs:
+`admin`, `api`, `blog`, `uploads`, `static`, `themes`, `health`, `login`,
+`logout`, `language`, `forms`, `search`, `tag`, `category`, `page`, `session`,
+`account`, and the built-in module routes `analytics`, `embed`, and `example`.
+The core route answers that URL before any page or language does. The admin
+form and the REST API reject such slugs and aliases, the Migrator suffixes them
+(`blog-2`), and content import rejects an archive that contains one. Existing
+pages already stored at a reserved slug stay editable while the slug is
+unchanged.
+
 ### Language Detection
 
 The language is determined in this order:

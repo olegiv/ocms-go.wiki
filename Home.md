@@ -53,6 +53,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 
 ### [[Security]]
 - CSRF protection, Argon2id password hashing, rate limiting, hCaptcha integration
+- [[Account Dashboard]] for signed-in users, with private account details and the shared admin layout
 
 ## Quick Links
 
@@ -61,6 +62,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 | [[Getting Started]] | Prerequisites, installation, and quick start guide |
 | [[Configuration]] | Environment variables reference |
 | [[Docker]] | Docker and Docker Compose setup |
+| [[Account Dashboard]] | Read-only account overview, login destinations and account navigation |
 | [[REST API]] | API endpoints and authentication |
 | [[Feeds]] | Public RSS/Atom endpoints, summaries and HTTP revalidation |
 | [[Theme System]] | Creating and customizing themes |

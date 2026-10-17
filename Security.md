@@ -38,7 +38,8 @@ If you discover a security issue, please report it responsibly:
 - **Password Hashing**: Argon2id with secure parameters
 - **Session Management**: SCS with SQLite persistence, 24-hour lifetime
 - **Session Invalidation on Password Change**: Every password change (admin reset, self-service edit, demo rotation) bumps a per-user `session_version`; the auth middleware compares the value snapshot at login against the live row on every protected request and destroys any session whose snapshot is older. The actor's own change re-snapshots the new value into their session so they stay logged in; sibling devices for the same account drop on their next request.
-- **Role-Based Access Control**: Admin, Editor, and Public roles
+- **Role-Based Access Control**: Admin and Editor roles enter administration; Public users have no administration access and can view their own [[Account Dashboard]] at `/account`. Login destinations are documented in [[Login Security]].
+- **Account Privacy**: The account overview is read-only, requires a valid session and recognized role, and returns private/no-store and noindex/nofollow responses. Sharing the admin layout does not grant administrative permissions.
 - **API Key Authentication**: Bearer token with Argon2id hashing and granular permissions
 
 ## Login Protection
@@ -68,11 +69,17 @@ See [[Login Security]] for full details.
 
 The following headers are set on all responses:
 
-- `Content-Security-Policy` (CSP)
+- `Content-Security-Policy` (CSP), first-party by default; a module adds the
+  third-party hosts it loads only while it is active
 - `Strict-Transport-Security` (HSTS)
 - `X-Frame-Options: SAMEORIGIN`
 - `X-Content-Type-Options: nosniff`
+- `X-XSS-Protection: 0` (legacy XSS auditor off; CSP is the protection)
 - `Referrer-Policy: strict-origin-when-cross-origin`
+- `Cross-Origin-Opener-Policy: same-origin`
+- `Cross-Origin-Resource-Policy: same-origin`, and `cross-origin` for
+  `/uploads/`, `/static/` and `/themes/` so feed readers and other sites can
+  show media
 
 ## File Upload Security
 
