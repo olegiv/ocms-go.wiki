@@ -82,15 +82,23 @@ Languages are indicated in URLs using prefixes:
 
 ### Reserved Route Names
 
-Core route names cannot be activated as language codes or used as page slugs:
-`admin`, `api`, `blog`, `uploads`, `static`, `themes`, `health`, `login`,
-`logout`, `language`, `forms`, `search`, `tag`, `category`, `page`, `session`,
-`account`, `csp-report`, and the built-in module routes `analytics`, `embed`, and `example`.
-The core route answers that URL before any page or language does. The admin
-form and the REST API reject such slugs and aliases, the Migrator suffixes them
-(`blog-2`), and content import rejects an archive that contains one. Existing
-pages already stored at a reserved slug stay editable while the slug is
-unchanged.
+Core route names cannot be activated as language codes: `admin`, `api`,
+`blog`, `uploads`, `static`, `themes`, `health`, `login`, `logout`, `language`,
+`forms`, `search`, `tag`, `category`, `page`, `session`, `account`,
+`csp-report`, and the built-in module routes `analytics`, `embed`, and
+`example`.
+
+Page slugs and single-segment aliases cannot use the names whose exact URL a
+core route answers: `account`, `admin`, `blog`, `example`, `health`, `login`,
+and `search`. The admin form rejects them as slugs and aliases, the REST API
+as slugs, the Migrator suffixes them (`blog-2`), and content import rejects an
+archive that contains one. The other reserved names own only deeper paths or
+other methods, so pages may use them. The admin form also rejects a
+multi-segment alias that a route answers, such as `forms/contact` or anything
+under `uploads/`; other multi-segment aliases such as `blog/post/55` keep
+working.
+Existing pages already stored at a reserved slug stay editable while the slug
+is unchanged.
 
 ### Language Detection
 

@@ -26,8 +26,8 @@ Available release archives:
 - `ocms-linux-arm64.tar.gz`
 - `ocms-darwin-arm64.tar.gz`
 
-Each release also ships `checksums.txt`, and from the next release on every
-archive carries a signed build-provenance attestation that ties it to the
+Each release also ships `checksums.txt`, and every archive published after
+v0.28.0 carries a signed build-provenance attestation that ties it to the
 release workflow run, commit and tag. Verify a download before running it:
 
 ```bash
