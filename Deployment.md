@@ -26,6 +26,15 @@ Available release archives:
 - `ocms-linux-arm64.tar.gz`
 - `ocms-darwin-arm64.tar.gz`
 
+Each release also ships `checksums.txt`, and from the next release on every
+archive carries a signed build-provenance attestation that ties it to the
+release workflow run, commit and tag. Verify a download before running it:
+
+```bash
+curl -LO https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-amd64.tar.gz
+gh attestation verify ocms-linux-amd64.tar.gz --repo olegiv/ocms-go
+```
+
 The binary includes embedded core themes (`default`, `developer`) and all static assets — no additional files needed unless you use custom themes.
 
 For source builds and development-only deploys, you can still build locally:
