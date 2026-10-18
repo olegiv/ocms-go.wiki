@@ -178,7 +178,7 @@ API requests are rate-limited using a token bucket algorithm:
 
 **Public (unauthenticated):** Returns only `{"status":"healthy"}` or `{"status":"degraded"}`.
 
-**Authenticated (admin or editor session, or API key):** Returns status, timestamp, uptime and version.
+**Authenticated (admin or editor session, or an API key the REST API accepts, its key policies and source CIDR rules included):** Returns status, timestamp, uptime and version.
 
 **Admin session only:** Also returns the database and disk checks (with latency) and a security summary. Add `?verbose=true` for Go runtime info. An API key or editor session does not unlock these.
 
