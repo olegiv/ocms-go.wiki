@@ -4,10 +4,19 @@ oCMS includes a built-in cron scheduler that manages periodic tasks across the c
 
 ## Overview
 
-The scheduler manages two types of jobs:
+The scheduler manages three types of jobs:
 
 - **Core jobs** — Built-in system tasks (e.g., publishing scheduled pages)
 - **Module jobs** — Tasks registered by installed modules (e.g., analytics reporting, data cleanup)
+- **Custom tasks** — Scheduled HTTP GET requests that administrators create in the admin UI (see [Custom Tasks](#custom-tasks))
+
+Built-in jobs:
+
+| Source | Name | Default schedule | Description |
+|--------|------|------------------|-------------|
+| `core` | `scheduled_pages` | `* * * * *` (every minute) | Publish pages scheduled for publishing |
+| `core` | `demo_reset` | `0 1 * * *` (daily at 01:00 server time, UTC on Fly.io) | Only in demo mode: reset the demo data and restart; no manual trigger |
+| `task` | `cleanup` | `0 3 * * *` (daily at 03:00 server time) | Delete custom-task runs older than 30 days |
 
 Each job has:
 - A default schedule (cron expression)
@@ -17,7 +26,7 @@ Each job has:
 
 ## Viewing Jobs
 
-Navigate to `/admin/scheduler` to view all scheduled jobs:
+Navigate to `/admin/scheduler` (admin only) to view all scheduled jobs:
 
 | Column | Description |
 |--------|-------------|
@@ -29,7 +38,8 @@ Navigate to `/admin/scheduler` to view all scheduled jobs:
 | **Actions** | Edit, reset, or trigger buttons |
 
 The **Source** column uses color-coded badges:
-- **Blue** — Core system job
+- **Indigo** — Core system job
+- **Green** — Custom task (`task`)
 - **Cyan** — Module job
 
 ## Editing Job Schedules
@@ -40,7 +50,7 @@ Click the **Edit** button to change a job's cron schedule:
 2. Enter a new cron expression
 3. Click **Save** — The new schedule takes effect immediately
 
-The system validates the cron expression before applying it. If validation fails, the previous schedule is restored automatically.
+The system validates the cron expression before applying it. An invalid expression is rejected and the current schedule stays in place.
 
 ### Cron Expression Format
 
@@ -75,7 +85,7 @@ Use `*` to match any value in a field.
 
 ## Manually Triggering Jobs
 
-If a job supports manual triggers, a **Trigger Now** button appears. Click it to execute the job immediately (outside its normal schedule).
+If a job supports manual triggers, a **Run Now** button appears. Click it to execute the job immediately (outside its normal schedule).
 
 Manual triggers:
 - Execute immediately, bypassing the cron schedule
@@ -100,6 +110,16 @@ When you edit a job's schedule, the override is persisted to the database:
 - Overrides are deleted when the schedule is reset
 - On startup, the scheduler loads and applies all overrides automatically
 
+## Custom Tasks
+
+The **Custom Tasks** section lets administrators schedule an HTTP GET request to a URL (**New Task**). A task has a name (3-100 characters), a URL (at most 2048 characters; `https` only when `OCMS_REQUIRE_HTTPS_OUTBOUND` is on, the default in production), a cron or `@every` schedule, and a timeout of 1-300 seconds (default 30).
+
+Each task can be edited, enabled or disabled, run immediately (one manual run per 10 seconds per task), deleted together with its run history, and its runs inspected (status, HTTP status code, duration, error). Active tasks also appear in the jobs table with source `task`.
+
+- URLs that resolve to private, loopback, link-local or other reserved addresses, `localhost` and cloud metadata hosts are rejected when the task is saved, before every run, and on every redirect.
+- The response body is not stored; a run records only the content type and byte count.
+- Runs older than 30 days are deleted daily by the `task:cleanup` job.
+
 ## Demo Mode Restrictions
 
 When demo mode is enabled (see [[Module: Demo Mode]]), scheduler modifications are disabled:
@@ -108,6 +128,7 @@ When demo mode is enabled (see [[Module: Demo Mode]]), scheduler modifications a
 - Cannot edit job schedules
 - Cannot reset schedules
 - Cannot trigger jobs manually
+- Cannot create, edit, enable/disable, delete or run custom tasks
 
 ## Audit Logging
 
@@ -116,16 +137,17 @@ Scheduler events are logged in the audit trail at `/admin/events`:
 - **Schedule updated** — Job's cron expression changed
 - **Schedule reset** — Override removed
 - **Job manually triggered** — Job executed manually
+- **Scheduled task created / updated / enabled / disabled / deleted / manually triggered** — Custom task changes
 
 Each event includes the user, job source/name, new schedule, client IP, and request URL.
 
 ## Common Use Cases
 
-### More Frequent Publishing
+### Check for Scheduled Pages Less Often
 
-Default scheduled page publishing runs every hour. For more frequent publishing:
+Pages scheduled for publishing are picked up every minute by default. If that is more than you need:
 
-**Default:** `0 * * * *` (every hour)
+**Default:** `* * * * *` (every minute)
 **Override:** `*/5 * * * *` (every 5 minutes)
 
 ### Disable a Job
@@ -134,7 +156,7 @@ Set its schedule to an impossible expression:
 ```
 0 0 31 2 *
 ```
-(February 31 doesn't exist)
+(February 31 doesn't exist). For a custom task, use **Disable** instead.
 
 ### Shift Job Timing
 

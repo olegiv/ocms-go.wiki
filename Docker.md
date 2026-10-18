@@ -8,7 +8,7 @@ git clone https://github.com/olegiv/ocms-go.git
 cd ocms-go
 
 # Start with Docker Compose (generates session secret automatically)
-OCMS_SESSION_SECRET=$(openssl rand -base64 32) OCMS_DO_SEED=true docker compose up -d
+OCMS_ENV=development OCMS_SESSION_SECRET=$(openssl rand -base64 32) OCMS_DO_SEED=true docker compose up -d
 
 # View logs
 docker compose logs -f ocms
@@ -17,6 +17,12 @@ docker compose logs -f ocms
 Access the admin panel at http://localhost:8080/admin with:
 - **Email**: admin@example.com
 - **Password**: changeme1234
+
+The image defaults to `OCMS_ENV=production`, which refuses `OCMS_DO_SEED=true`
+and fails to start without `OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS`,
+so this first, seeded run sets `OCMS_ENV=development`. Change the admin
+credentials before starting in production: production startup refuses to run
+while the default seeded credentials are active.
 
 The port is published on `127.0.0.1` only. Set `OCMS_PUBLISH_ADDRESS=0.0.0.0`
 when a reverse proxy on another host, or a container that uses the host's
@@ -32,7 +38,7 @@ the data volume, and `/tmp` is a small tmpfs.
 | Command | Description |
 |---------|-------------|
 | `docker compose up -d` | Start oCMS |
-| `docker compose --profile redis up -d` | Start with Redis caching |
+| `docker compose --profile redis up -d` | Start with a Redis container |
 | `docker compose down` | Stop services |
 | `docker compose logs -f ocms` | View logs |
 | `docker compose build --pull ocms && docker compose up -d` | Rebuild local image and restart |
@@ -43,7 +49,7 @@ the data volume, and `/tmp` is a small tmpfs.
 |--------|----------------|---------|
 | `ocms_data` | `/app/data` | SQLite database |
 | `ocms_uploads` | `/app/uploads` | Media uploads |
-| `./custom` | `/app/custom` | Custom themes and modules |
+| `./custom` | `/app/custom` | Custom themes (mounted read-only, except `./custom/themes`, which stays writable for theme import); custom modules are compiled into the image |
 
 ## Building the Docker Image
 
@@ -82,9 +88,18 @@ OCMS_WEBHOOK_ALLOWED_HOSTS=hooks.example.com,events.example.com
 OCMS_HCAPTCHA_SITE_KEY=your-site-key
 OCMS_HCAPTCHA_SECRET_KEY=your-secret-key
 
-# Optional: Redis caching
+# Optional: Redis connection (the caches stay in memory per process)
 OCMS_REDIS_URL=redis://redis:6379/0
 ```
+
+`docker-compose.yml` passes only the variables listed in its `environment:`
+section into the container; a `.env` file beside it only feeds those
+substitutions. `OCMS_TRUSTED_PROXIES` is listed but commented out, and
+`OCMS_API_ALLOWED_CIDRS`, the `OCMS_EMBED_*` and `OCMS_WEBHOOK_*` variables and
+`OCMS_SITE_URL` are not listed, so add each one you use to that list. Production
+startup fails without `OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS` unless
+`OCMS_REQUIRE_TRUSTED_PROXIES` and `OCMS_REQUIRE_API_ALLOWED_CIDRS` are set to
+`false`, and those two flags are not listed either.
 
 Then start with:
 ```bash

@@ -147,6 +147,14 @@ type Module interface {
 
 Embed `module.BaseModule` for default no-op implementations, then override only what you need.
 
+`Registry.ShutdownAll` calls `Shutdown` in reverse order of registration and gives
+all modules one shared budget, `module.ShutdownTimeout` (7 seconds); each module
+is waited for only what is left of it, but at least 100 ms. A `Shutdown` still
+running when its wait ends, or one that panics, is reported as an error and left
+behind, and the next module goes ahead. The server then closes the database, so
+keep `Shutdown` short. To wait for goroutines, use `module.WaitWithin(&wg, d)`
+instead of `wg.Wait()`, so a stuck goroutine cannot hold the shutdown.
+
 ## Module Context
 
 The `module.Context` provides access to application services:
@@ -321,7 +329,9 @@ Set `OCMS_DB_PATH` in each site's `.env`. It, `OCMS_CUSTOM_DIR` and
 `OCMS_UPLOADS_DIR` are resolved against the site directory, because `dev`/`run`
 execute from inside the core checkout — without that, a relative path would have
 the migrate targets and the server open different databases, and every site
-would share one uploads directory.
+would share one uploads directory. The targets that run, stop or migrate the
+server (`dev`, `run`, `stop`, `restart`, `migrate-*`) stop when the site `.env`
+is missing, instead of falling back to `data/ocms.db` and port 8080.
 
 **The module ships to every instance.** `Registry.InitAll` runs migrations for
 *all* registered modules before it reads active status, so a module's tables are

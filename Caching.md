@@ -16,7 +16,7 @@ Error responses use `no-store`.
 | Cache | Purpose | Invalidation |
 |-------|---------|--------------|
 | **Config** | Site settings (site_name, etc.) | On config update |
-| **Sitemap** | Generated sitemap.xml | On page/category/tag changes |
+| **Sitemap** | Generated sitemap.xml | On page and language changes, theme activation and settings, and Migrator imports; also expires after 1 hour |
 | **Pages** | Published page content | On page create/update/delete |
 | **Menus** | Menu structure and items | On menu/item changes |
 | **Languages** | Active languages list | On language changes |
@@ -58,11 +58,11 @@ Admin routes (`/admin/*`) bypass the cache for site configuration lookups to ens
 - No external dependencies
 - Lost on restart
 
-### Redis (Distributed)
+### Redis (Optional)
 
-- Multi-instance caching
-- Shared across servers
-- Persists across restarts
+- Connected at startup when `OCMS_REDIS_URL` is set; if Redis is unreachable, oCMS logs a warning and falls back to memory
+- The backend type and health are shown at `/admin/cache`, and "clear all" also removes the Redis keys under `OCMS_CACHE_PREFIX`
+- The config, sitemap, page, menu, language and translation caches are held in each instance's own memory. They are not stored in Redis and are not shared between instances, so each instance invalidates only its own copies
 
 Configure with environment variables (see [[Configuration]]):
 
@@ -92,7 +92,7 @@ Caches are automatically invalidated when content changes:
 - **Menu/item changed** → Menu cache
 - **Config changed** → Config cache
 - **Language changed** → Language cache
-- **Translation changed** → Translation cache for that entity
+- **Translation changed** → Translation cache for that entity type
 
 ## Cache Preloading
 
@@ -100,4 +100,4 @@ On startup, oCMS preloads frequently accessed data:
 - Site configuration
 - All menus
 - Active languages
-- Sitemap (if site URL is configured)
+- Sitemap (not at startup: it is built on the first `/sitemap.xml` request)

@@ -86,8 +86,8 @@ Account lockout prevents password guessing attacks by temporarily blocking login
 
 | Attempt | Message |
 |---------|---------|
-| 1-2 | "Invalid email or password" |
-| 3-4 | "Invalid email or password. N attempts remaining." |
+| 1 | "Invalid email or password" |
+| 2-4 | "Invalid email or password. N attempts remaining." |
 | 5 | "Too many failed attempts. Account locked for 15 minutes." |
 | During lockout | "Account is temporarily locked. Try again in N minutes." |
 
@@ -119,10 +119,10 @@ View these events at **Admin > Events**.
 
 When running behind a reverse proxy, ensure the proxy passes the real client IP. See [[Reverse Proxy]] for configuration.
 
-The login protection middleware checks headers in this order:
-1. `X-Real-IP`
-2. `X-Forwarded-For`
-3. `RemoteAddr` (direct connection)
+The login protection middleware uses the client IP resolved by oCMS. Forwarding headers are honored only when the direct peer is listed in `OCMS_TRUSTED_PROXIES` (see the checklist below); any other peer is identified by its connection address. For a trusted peer the order is:
+1. `X-Forwarded-For` (the first address from the right that is not a trusted proxy)
+2. `X-Real-IP`, only when `X-Forwarded-For` is absent
+3. `RemoteAddr` (direct connection, or no usable header)
 
 ## Best Practices
 
@@ -139,7 +139,7 @@ Before exposing oCMS to the public internet, work through this list:
 1. **Rotate the seed admin password.** `OCMS_DO_SEED=true` provisions `admin@example.com` with the public password `changeme1234`. Log in and change both the email and password on `/admin/users` before anything else. Production startup blocks seeding unless demo mode is explicitly enabled, so the exposure window is limited to initial-setup runs — but the first admin session still has to rotate. Once any administrator account exists, seeding no longer recreates `admin@example.com`, so renaming or replacing it is permanent even if the flag stays on.
 2. Set `OCMS_SESSION_SECRET` to a freshly generated 32-byte value (`openssl rand -base64 32`).
 3. Set `OCMS_ENV=production` so all security defaults apply.
-4. Configure `OCMS_TRUSTED_PROXIES` if running behind a reverse proxy — otherwise client IPs used by rate limiting collapse to a single bucket. See [[Reverse-Proxy]].
+4. Configure `OCMS_TRUSTED_PROXIES` if running behind a reverse proxy — otherwise client IPs used by rate limiting collapse to a single bucket. In production, startup fails while it is unset unless `OCMS_REQUIRE_TRUSTED_PROXIES=false`. See [[Reverse-Proxy]].
 5. Consider enabling HSTS preload (`OCMS_HSTS_PRELOAD=true`) once every subdomain has a valid TLS certificate; see the HSTS Preload section in [[Reverse-Proxy]].
 
 ## Troubleshooting
@@ -147,7 +147,10 @@ Before exposing oCMS to the public internet, work through this list:
 ### Legitimate User Locked Out
 
 1. Wait for the lockout period to expire, OR
-2. Restart the application (clears in-memory lockout data)
+2. Delete the account's rows from the `login_protection` table. Lockout state is stored in SQLite, so restarting the application does not clear it:
+   ```bash
+   sqlite3 ./data/ocms.db "DELETE FROM login_protection WHERE email IN ('user@example.com', 'account' || char(31) || 'user@example.com') OR email GLOB 'pair' || char(31) || 'user@example.com' || char(31) || '*'"
+   ```
 
 ### Rate Limiting Too Aggressive
 

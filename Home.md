@@ -49,7 +49,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 - JSON and ZIP export/import with conflict resolution and dry run mode
 
 ### [[Caching]]
-- Multi-level caching with in-memory and optional Redis support
+- In-memory caching of site config, menus, languages, sitemaps and pages (an optional Redis connection is not used by the caches yet; see [[Caching]])
 
 ### [[Security]]
 - CSRF protection, Argon2id password hashing, rate limiting, hCaptcha integration

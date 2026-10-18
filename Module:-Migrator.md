@@ -49,7 +49,9 @@ An import runs as a **background job**, not inside the request — a real-sized 
 
 The card shows the current phase and running counts, and offers a **Refresh** link while the job is active. When the job finishes, polling stops on its own and the imported-content panel updates in place.
 
-Only one import may run per source at a time; different sources can run concurrently. If the process dies mid-import, the job is marked `interrupted` on the next startup rather than being left as permanently "running".
+Only one import may run per source at a time; different sources can run concurrently. A single import is stopped after six hours, and the newest 20 finished jobs per source are kept.
+
+An import never stays "running" forever. On a clean shutdown the module cancels running imports, waits up to 4 seconds (the 7-second module shutdown budget minus 3 seconds) for them to stop, then marks the remaining ones `interrupted`. If the process dies instead, a job whose heartbeat is more than two minutes old is marked `interrupted` the next time the server starts or the next import begins.
 
 ### Routes
 
@@ -81,7 +83,7 @@ Elefant has no vocabulary or navigation tables. PHP-Nuke keeps navigation in `bl
 
 ## Imported users
 
-Imported accounts are always created with the `public` role, which grants no admin access, and with a password nobody holds — source password hashes cannot be verified by oCMS and are never carried over. An imported user must complete a password reset before they can sign in.
+Imported accounts are always created with the `public` role, which grants no admin access, and with a password nobody holds — source password hashes cannot be verified by oCMS and are never carried over. oCMS has no password reset, so an administrator must set a new password under **Admin > Users** before an imported user can sign in.
 
 ## Sources
 
@@ -106,6 +108,7 @@ Old Elefant page paths are preserved as page aliases, so existing URLs keep work
 | Database name | ✅ | `DRUPAL_DB` |
 | Table prefix | — | `DRUPAL_PREFIX` |
 | Files path | — | `DRUPAL_FILES` — usually `sites/default/files` |
+| Public files URL | — | `DRUPAL_PUBLIC_FILES_URL` — only needed when the public files URL prefix is not `/sites/<site>/files/` |
 | Content type mapping | — | `DRUPAL_TYPE_MAP`, e.g. `article:post,page:page` |
 | Tag vocabularies | — | `DRUPAL_TAG_VOCABULARIES` — every other vocabulary becomes categories |
 
@@ -203,7 +206,7 @@ See [[Configuration]] for the full environment variable reference.
 - **Admin-only routes.** In demo mode the pages remain viewable, but every action — test, import and delete — is blocked.
 - **Host allowlist**, not a private-IP denylist — a database being migrated from almost always lives on a private address, so denying RFC1918 would break the feature's main purpose.
 - **Connection strings are never assembled by string formatting.** A database name such as `db?allowAllFiles=true` would otherwise inject driver parameters and let a hostile MySQL server read files from the oCMS host.
-- **Table prefixes are sanitized** to `[A-Za-z0-9_]` before reaching SQL; every other value is a bound parameter.
+- **Table prefixes are restricted** to `[A-Za-z0-9_]`, at most 20 characters (anything else is rejected), before reaching SQL; every other value is a bound parameter.
 - **Source passwords are never stored or logged.** Imports log the source, the acting user and the chosen options only.
 - **File access is capability-scoped.** After validation, files are read through a directory handle that cannot escape the trusted root, so symlink tricks and traversal paths are rejected.
 - **Only an allowlist of file types** can be imported: JPEG, PNG, GIF, WebP, PDF, MP4, WebM.

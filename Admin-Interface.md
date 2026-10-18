@@ -43,6 +43,7 @@ The admin dashboard at `/admin/` provides:
 - `/admin/modules` — Module list and toggle
 - `/admin/api-keys` — API key management
 - `/admin/webhooks` — Webhook management
+- `/admin/redirects` — Content redirect rules
 - `/admin/cache` — Cache statistics and clear
 - `/admin/scheduler` — Scheduled jobs management
 - `/admin/export` — Content export
@@ -91,7 +92,8 @@ Read-only pagers (events, page versions, webhook deliveries, scheduler task runs
 - Selection scope is **current page only**
 - Selection is reset when navigating to another page
 - A confirmation dialog is shown before bulk delete/revoke
-- Operations use **partial success**: valid IDs are processed; missing/protected/invalid IDs are returned in `failed`
+- Operations use **partial success**: valid IDs are processed; missing/protected IDs, and IDs that could not be processed, are returned in `failed`
+- A request with no IDs, a non-positive ID or more than 200 unique IDs is rejected as a whole
 - After success, the current page is reloaded to refresh counts and rows
 
 ### API Endpoints

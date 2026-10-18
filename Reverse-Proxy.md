@@ -14,7 +14,11 @@ This guide covers configuring oCMS behind popular reverse proxy servers for SSL 
 export OCMS_SERVER_HOST=127.0.0.1
 export OCMS_SERVER_PORT=8080
 export OCMS_ENV=production
+# Trust forwarding headers only from the proxy (IPs or CIDRs, comma-separated)
+export OCMS_TRUSTED_PROXIES=127.0.0.1
 ```
+
+oCMS honors the client-address headers `X-Forwarded-For` and `X-Real-IP`, and the `X-Forwarded-Host` and `X-Forwarded-Proto` headers used to resolve a page's public origin, only when the connection comes from an address in `OCMS_TRUSTED_PROXIES`. Without it every visitor appears with the proxy's address, so rate limiting, account lockout, analytics, hCaptcha and GeoIP all see the proxy instead of the client. With `OCMS_ENV=production`, startup fails while it is unset unless `OCMS_REQUIRE_TRUSTED_PROXIES=false`.
 
 ## Nginx
 
@@ -40,11 +44,14 @@ server {
 
     client_max_body_size 100M;
 
-    # Proxy headers
+    # Proxy headers (keep them all at this level: a location that sets its own
+    # proxy_set_header directives stops inheriting the ones from here)
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
 
     proxy_connect_timeout 60s;
     proxy_send_timeout 60s;
@@ -53,8 +60,6 @@ server {
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
     }
 
     # Static assets caching
@@ -94,7 +99,7 @@ sudo systemctl reload nginx
 
 ### Load Balancing
 
-For multiple oCMS instances (requires [[Redis for distributed caching|Caching]]). Content imports stage the uploaded file on the instance that received it, so route one administrator session to the same instance (for example `ip_hash` or a cookie-based `sticky` directive) or run imports against a single instance:
+For multiple oCMS instances (each keeps its own in-memory caches; they are not shared through Redis, see [[Caching]]). Content imports stage the uploaded file on the instance that received it, so route one administrator session to the same instance (for example `ip_hash` or a cookie-based `sticky` directive) or run imports against a single instance:
 
 ```nginx
 upstream ocms_backend {
@@ -237,7 +242,7 @@ To submit:
 | 502 Bad Gateway | oCMS not running | Check `curl http://127.0.0.1:8080/health` |
 | 504 Gateway Timeout | Slow response | Increase proxy timeout values |
 | 413 Request Entity Too Large | Upload too big | Increase `client_max_body_size` |
-| Mixed Content Warnings | Missing `X-Forwarded-Proto` | Ensure proxy passes HTTPS scheme |
+| Mixed Content Warnings | Missing `X-Forwarded-Proto`, or proxy not in `OCMS_TRUSTED_PROXIES` | Ensure proxy passes HTTPS scheme and is trusted; set `site_url` to the `https://` origin |
 
 ## Performance Tips
 

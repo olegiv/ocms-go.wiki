@@ -40,7 +40,7 @@ The `fly.toml` configures:
 - **Health checks**: Liveness (`/health/live`) and readiness (`/health/ready`)
 - **Auto-scaling**: Stops when idle, auto-starts on HTTP requests
 
-Environment variables in `fly.toml`:
+Environment variables in `fly.toml` (excerpt):
 
 ```toml
 [env]
@@ -51,6 +51,8 @@ Environment variables in `fly.toml`:
   OCMS_UPLOADS_DIR = '/app/data/uploads'
 ```
 
+The file also sets `OCMS_ACTIVE_THEME` (`developer`), `OCMS_SITE_URL`, and switches off the production `OCMS_REQUIRE_*` checks that need configuration the demo does not have (trusted proxies, API CIDRs, form captcha and so on). It sets `OCMS_MIGRATOR_ALLOWED_DB_HOSTS` to the unresolvable `db.invalid` to satisfy the Migrator startup audit.
+
 Secrets (set via `fly secrets set`):
 
 | Variable | Required | Description |
@@ -59,7 +61,7 @@ Secrets (set via `fly secrets set`):
 
 ## Demo Mode
 
-When `OCMS_DEMO_MODE=true` with `OCMS_DO_SEED=true`, oCMS seeds sample content and restricts destructive actions. See [[Module: Demo Mode]] for details.
+When `OCMS_DEMO_MODE=true` with `OCMS_DO_SEED=true`, oCMS seeds sample content, makes content read-only and blocks sensitive actions. See [[Module: Demo Mode]] for details.
 
 ### Demo Content
 
@@ -68,18 +70,22 @@ When `OCMS_DEMO_MODE=true` with `OCMS_DO_SEED=true`, oCMS seeds sample content a
 | Users | 2 (admin + editor) |
 | Categories | 4 |
 | Tags | 7 |
-| Pages | 9 |
+| Pages | 10 |
 | Media | 10 placeholder images |
-| Menu items | 6 |
+| Menu items | 7 |
 
 ### Demo Credentials
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | `demo@example.com` | `demo1234demo` |
+| Admin | `demo@example.com` | Random, regenerated on every startup; shown in the informer bar at the top of the site |
 | Editor | `editor@example.com` | `demo1234demo` |
 
+The seeded default admin (`admin@example.com`) is also rotated to a random password at startup in demo mode.
+
 ### Demo Reset
+
+In demo mode the application resets itself: the `demo_reset` scheduler job runs daily at 01:00 UTC, deleting the database and uploads and sending SIGTERM so the machine restarts and re-seeds. A startup check runs the same reset when more than 24 hours have passed since the last one. To reset by hand:
 
 ```bash
 # Option 1: Run reset script
@@ -129,8 +135,11 @@ Build and run locally without Fly.io:
 ```bash
 docker build -t ocms-demo .
 # --stop-timeout 60 lets the app drain requests (up to 30 seconds) and shut down on docker stop
+# The image defaults to OCMS_ENV=production, which refuses to start without
+# OCMS_TRUSTED_PROXIES and OCMS_API_ALLOWED_CIDRS; use development for a local try-out
 docker run -p 8080:8080 --stop-timeout 60 \
   -e OCMS_SESSION_SECRET="$(openssl rand -base64 32)" \
+  -e OCMS_ENV=development \
   -e OCMS_DO_SEED=true \
   -e OCMS_DEMO_MODE=true \
   -v ocms_data:/app/data \

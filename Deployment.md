@@ -77,7 +77,10 @@ See [[Configuration]] for the complete environment variables reference.
 OCMS_SESSION_SECRET=your-secure-secret-key-at-least-32-bytes
 OCMS_ENV=production
 OCMS_TRUSTED_PROXIES=127.0.0.1/32
+OCMS_API_ALLOWED_CIDRS=203.0.113.0/24
 ```
+
+Production startup fails without `OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS` unless `OCMS_REQUIRE_TRUSTED_PROXIES` and `OCMS_REQUIRE_API_ALLOWED_CIDRS` are set to `false`.
 
 ## Database
 
@@ -99,19 +102,22 @@ See [[Import-Export]] for the built-in export/import functionality.
 
 ## Custom Themes and Modules
 
-If using custom themes or modules, deploy the `custom/` directory alongside the binary:
+If using custom themes, deploy the `custom/` directory alongside the binary:
 
 ```
 /path/to/deployment/
 ├── ocms              # Binary
 ├── data/             # Database
 ├── uploads/          # Media files
-└── custom/           # Custom themes and modules
-    ├── themes/
-    └── modules/
+└── custom/           # Custom themes
+    └── themes/
 ```
 
 Set `OCMS_CUSTOM_DIR=./custom` (default).
+
+Custom modules are Go packages compiled into the binary, so they cannot be
+loaded from `custom/modules/` at runtime: build your own binary with them
+instead of using a prebuilt release. See [[Module System]].
 
 ## Security Checklist
 

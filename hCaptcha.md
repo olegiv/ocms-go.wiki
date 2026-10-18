@@ -1,6 +1,6 @@
 # hCaptcha
 
-oCMS includes an hCaptcha module to protect the login form from automated attacks and bots.
+oCMS includes an hCaptcha module to protect the login form, and public forms that have a captcha field, from automated attacks and bots.
 
 ## Overview
 
@@ -43,7 +43,7 @@ Environment variables take precedence over database settings for the keys.
 |---------|---------|-------------|
 | Enabled | On/Off | Enable or disable hCaptcha protection |
 | Site Key | String | Your hCaptcha public site key |
-| Secret Key | String | Your hCaptcha secret key (stored securely) |
+| Secret Key | String | Your hCaptcha secret key (masked in the admin interface) |
 | Theme | `light` / `dark` | Widget color theme |
 | Size | `normal` / `compact` | Widget size |
 
@@ -51,7 +51,7 @@ If the stored settings cannot be read at startup (a database error), hCaptcha is
 
 ## How It Works
 
-1. When enabled, the hCaptcha widget appears on the login form
+1. When enabled, the hCaptcha widget appears on the login form and on public forms that have a captcha field
 2. Users must complete the CAPTCHA challenge before submitting
 3. The server verifies the response with hCaptcha's API
 4. Login proceeds only if verification succeeds
@@ -100,16 +100,15 @@ For maximum security, enable all three layers.
 | Error | Cause | Solution |
 |-------|-------|----------|
 | "Please complete the captcha" | User didn't complete the challenge | Complete the hCaptcha widget |
-| "Captcha verification failed" | Network or API error | Check internet connection, try again |
-| "Invalid captcha response" | Token rejected by hCaptcha | Complete the challenge again |
+| "Captcha verification failed. Please try again." | Network or API error, or the token was rejected by hCaptcha | Check internet connection, complete the challenge again |
 
 ## Behind a Reverse Proxy
 
 Ensure your proxy passes the real client IP. See [[Reverse Proxy]] for configuration.
 
-The module checks headers in this order:
-1. `X-Forwarded-For`
-2. `X-Real-IP`
+The module uses the client IP resolved by oCMS. Forwarding headers are honored only when the direct peer is listed in `OCMS_TRUSTED_PROXIES`; the order is:
+1. `X-Forwarded-For` (the first address from the right that is not a trusted proxy)
+2. `X-Real-IP`, only when `X-Forwarded-For` is absent
 3. `RemoteAddr`
 
 ## Troubleshooting

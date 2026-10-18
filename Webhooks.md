@@ -4,20 +4,20 @@ oCMS webhooks allow you to receive real-time notifications when events occur in 
 
 ## Setting Up Webhooks
 
-1. Navigate to **Admin > Config > Webhooks**
+1. Navigate to **Admin > Webhooks** (administrators only)
 2. Click **New Webhook**
 3. Configure:
    - **Name**: Descriptive name
-   - **URL**: Your endpoint URL (must be HTTPS in production)
+   - **URL**: Your endpoint URL (HTTPS only when `OCMS_REQUIRE_HTTPS_OUTBOUND` is on, the default in production)
    - **Secret**: Auto-generated or custom secret for signature verification
    - **Events**: Select which events to subscribe to
-   - **Headers**: Optional custom HTTP headers
+   - **Headers**: Optional custom HTTP headers (at most 20; names up to 64 characters, values up to 1024; `Host`, `Content-Length`, `Connection` and other hop-by-hop headers are not allowed)
    - **Active**: Enable/disable
 4. Click **Save**
 
 ### Testing
 
-Click **Test** on a webhook row to send a test event. For local testing, use [webhook.site](https://webhook.site) or [ngrok](https://ngrok.com).
+Click **Test** on a webhook row to queue a `test` event; the retry worker picks it up, so it can take up to 30 seconds to arrive. For local testing, use [webhook.site](https://webhook.site) or [ngrok](https://ngrok.com).
 
 ## Available Events
 
@@ -33,6 +33,8 @@ Click **Test** on a webhook row to send a test event. For local testing, use [we
 | `form.submitted` | Form submitted |
 | `user.created` | New user created |
 | `user.deleted` | User deleted |
+
+Events are dispatched by the admin UI handlers (pages, media, users and public form submissions). Changes made through the REST API or by the scheduler (scheduled publishing) do not currently dispatch webhook events.
 
 ## Payload Format
 
@@ -64,10 +66,12 @@ Click **Test** on a webhook row to send a test event. For local testing, use [we
         "status": "draft",
         "author_id": 1,
         "author_email": "admin@example.com",
-        "language_id": 1
+        "language_code": "en"
     }
 }
 ```
+
+`language_code` is omitted when the page has none, and `published_at` is included once the page has been published.
 
 ### Media Events
 
@@ -131,9 +135,14 @@ func verifySignature(body []byte, signature, secret string) bool {
 
 Plus any custom headers you configure.
 
+### Destination Rules
+
+- When `OCMS_REQUIRE_HTTPS_OUTBOUND` is on (the default in production), only `https` URLs are accepted; otherwise `http` is accepted too.
+- `localhost` and URLs that resolve to private, loopback, link-local or other reserved addresses are rejected when the webhook is saved, before every delivery, and on every redirect.
+
 ### Destination Host Allowlisting
 
-In production, configure `OCMS_WEBHOOK_ALLOWED_HOSTS` to restrict webhook targets:
+In production, configure `OCMS_WEBHOOK_ALLOWED_HOSTS` (exact hostnames) to restrict webhook targets; with `OCMS_REQUIRE_WEBHOOK_ALLOWED_HOSTS` (on by default in production) the server refuses to start when active webhooks exist and no allowlist is set:
 
 ```bash
 OCMS_WEBHOOK_ALLOWED_HOSTS=hooks.example.com,events.example.com
@@ -151,7 +160,7 @@ OCMS_WEBHOOK_ALLOWED_HOSTS=hooks.example.com,events.example.com
 | 4 | 4 minutes |
 | 5 | 8 minutes |
 
-After 5 failed attempts, deliveries are marked as "dead" and retained for 30 days.
+After 5 failed attempts, deliveries are marked as "dead". Delivered and dead deliveries are deleted after 30 days. A retry worker checks for due deliveries every 30 seconds.
 
 ### Retry Behavior
 
@@ -161,12 +170,12 @@ After 5 failed attempts, deliveries are marked as "dead" and retained for 30 day
 
 ### Dead Letter Queue
 
-Dead deliveries can be viewed in the webhook deliveries page and manually retried (resets attempt count).
+Dead deliveries can be viewed in the webhook deliveries page and manually retried (resets attempt count). A pending retry whose webhook has been disabled in the meantime is marked dead ("webhook disabled").
 
 ## Event Debouncing
 
 To prevent webhook floods from rapid updates:
-- Events within a 1-second window are coalesced
+- Events for the same type and entity ID within a 1-second window are coalesced
 - Only the latest event data is sent
 - Maximum 5-second wait before dispatch
 
@@ -174,15 +183,15 @@ To prevent webhook floods from rapid updates:
 
 ### Delivery History
 
-1. Go to **Admin > Config > Webhooks**
-2. Click on a webhook name
-3. View the **Deliveries** tab
+1. Go to **Admin > Webhooks**
+2. Click the **View Deliveries** icon on the webhook row
+3. Browse the **Delivery History** page
 
-Each delivery shows status, response code, attempt count, and timestamps.
+Each delivery shows status (pending, delivered, or dead, labelled "Failed"), response code, attempt count, and timestamps.
 
 ### Webhook Health
 
-The webhook list shows last 24h deliveries, success rate, and a health indicator.
+The webhook list shows last 24h deliveries, the overall success rate, and a health indicator (green at 95% or more, yellow from 80% up to 95%, red below 80%, unknown with no deliveries).
 
 ## Best Practices
 

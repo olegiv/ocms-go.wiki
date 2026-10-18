@@ -44,7 +44,7 @@ Translation IDs use dot notation: `{namespace}.{category}.{key}`
 
 Examples:
 - `hcaptcha.title` — Module title
-- `analytics.ga4_measurement_id` — Form field label
+- `analytics_ext.ga4_measurement_id` — Form field label
 - `nav.dashboard` — Navigation item
 - `frontend.read_more` — Frontend string
 
@@ -86,7 +86,7 @@ func (m *Module) TranslationsFS() embed.FS {
 Themes can override global translations for frontend strings. See [[Theme System]] for details.
 
 ```
-themes/mytheme/
+custom/themes/mytheme/
 └── locales/
     ├── en/messages.json
     └── ru/messages.json
@@ -127,7 +127,11 @@ message := i18n.T(lang, "mymodule.success_save")
 
 3. Update the `language` field in each file
 
-4. Register the language in the database
+4. Add the language code to `SupportedLanguages` in `internal/i18n/i18n.go` and
+   rebuild; translations for a code not listed there are never loaded
+
+5. Register the language in the database (**Admin > Languages**) so that it is
+   active and appears in the admin language selector
 
 ## JSON Schema Validation
 

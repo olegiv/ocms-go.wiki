@@ -10,7 +10,7 @@ Building from source requires:
 - [Node.js](https://nodejs.org/) (npm) for frontend dependencies
 - [sqlc](https://sqlc.dev/) for SQL code generation
 - [templ](https://templ.guide/) for type-safe HTML templates
-- [goose](https://github.com/pressly/goose) for database migrations
+- [goose](https://github.com/pressly/goose) for creating database migrations (`make migrate-create`)
 - [Dart Sass](https://sass-lang.com/dart-sass) for SCSS compilation
 
 ## Installation
@@ -103,7 +103,7 @@ Available release archives:
 
 ```bash
 # Set required environment variable
-export OCMS_SESSION_SECRET="your-secret-key-at-least-32-bytes"
+export OCMS_SESSION_SECRET="$(openssl rand -base64 32)"
 
 # Install repository-managed git hooks (run once per clone)
 make install-hooks
@@ -142,7 +142,6 @@ See [[Deploy: Fly.io]] for demo deployment details.
 | `make run` | Run development server (no asset build) |
 | `make stop` | Stop development server on port 8080 |
 | `make restart` | Stop and restart development server |
-| `make all` | Build the default local/dev binary |
 | `make build` | Fast local/dev build to `bin/ocms` |
 | `make build-prod` | Optimized host production build |
 | `make build-linux-amd64` | Optimized no-cgo Linux AMD64 production build |
@@ -150,19 +149,8 @@ See [[Deploy: Fly.io]] for demo deployment details.
 | `make build-darwin-arm64` | Optimized no-cgo Darwin ARM64 production build |
 | `make build-all-platforms` | Build no-cgo Linux AMD64/ARM64 + Darwin ARM64 production binaries |
 | `make test` | Run all tests |
-| `make test-race` | Run tests with race detector |
 | `make coverage` | Run tests with coverage summary |
 | `make coverage-html` | Write `coverage.out` and `coverage.html` |
-| `make fmt` | Format with gofumpt |
-| `make fmt-check` | Fail if gofumpt would reformat files |
-| `make vet` | Run go vet |
-| `make lint` | Run all linters |
-| `make lint-go` | Run golangci-lint |
-| `make check` | Run the full local quality gate |
-| `make deps` | Download Go module dependencies |
-| `make tidy` | Tidy Go modules |
-| `make install-tools` | Install pinned developer tools |
-| `make help` | Show Makefile targets |
 | `make clean` | Remove build artifacts |
 | `make clean-db` | Remove database files |
 | `make migrate-up` | Apply pending migrations (`ocms migrate up`) |
@@ -184,14 +172,14 @@ make test
 
 Run race tests and coverage:
 ```bash
-make test-race
+go test -race ./...
 make coverage
 make coverage-html
 ```
 
 Run tests for a specific package:
 ```bash
-OCMS_SESSION_SECRET=test-secret-key-32-bytes-long!! go test -v ./internal/store/...
+OCMS_SESSION_SECRET=test-secret-key-32-bytes-long!!! go test -v ./internal/store/...
 ```
 
 Check for vulnerabilities:
@@ -206,11 +194,11 @@ ocms-go/
 ├── cmd/ocms/             # Application entry point
 ├── docs/                 # Documentation
 ├── internal/
+│   ├── api/v2/           # REST API v2 (huma; pages, media, taxonomy)
 │   ├── auth/             # Password hashing utilities
 │   ├── cache/            # Caching layer (memory + Redis)
 │   ├── config/           # Configuration loading
 │   ├── handler/          # HTTP handlers
-│   │   └── api/          # REST API handlers
 │   ├── i18n/             # Internationalization (admin UI)
 │   ├── imaging/          # Image processing (thumbnails, variants)
 │   ├── middleware/       # HTTP middleware (auth, API, rate limiting)

@@ -8,7 +8,7 @@ Categories provide hierarchical content organization:
 - **Nested Structure** — Create parent-child category hierarchies for tree-based navigation
 - **Category Pages** — Each category has a public page listing its content at `/category/{slug}`
 - **Translation** — Categories can be translated into multiple languages (see [[Multi-Language]])
-- **Admin Management** — Full CRUD at `/admin/categories` with drag-and-drop reordering
+- **Admin Management** — Full CRUD at `/admin/categories`; siblings are ordered by position, then name; set the position through the [[REST API]] (`position`) or an import, as the admin form's Position field is not saved yet
 
 ## Tags
 
@@ -41,7 +41,9 @@ curl http://localhost:8080/api/v2/tags
 
 ## Admin Features
 
-Both category and tag lists support:
+The tag list supports:
 - **Bulk Actions** — Multi-select and bulk delete (see [[Admin Interface]])
-- **Sorting** — Sort by name or other columns
+- **Sorting** — Sort by name, language, usage count or creation date
 - **Pagination** — Configurable items per page
+
+The category list shows the whole tree on one page, without bulk actions, sorting or pagination.

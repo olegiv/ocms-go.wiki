@@ -6,7 +6,7 @@ oCMS exposes its REST surface at `/api/v2`. The spec is OpenAPI 3.1, generated l
 
 ## Authentication
 
-API requests require a Bearer token in the Authorization header:
+Requests that need authentication (see the Auth column below) send a Bearer token in the Authorization header:
 
 ```bash
 curl -H "Authorization: Bearer your-api-key" http://localhost:8080/api/v2/pages
@@ -16,8 +16,8 @@ Create API keys in the admin panel under **Admin > API Keys**.
 
 ### API Key Features
 
-- **Fine-grained permissions** — Read/write per resource type
-- **Per-key rate limiting** — Token bucket algorithm
+- **Fine-grained permissions** — `pages:write`, `media:write` and `taxonomy:write` gate writes; `pages:read` exposes unpublished pages; `mcp:access` opens the MCP endpoint (`media:read` and `taxonomy:read` can be granted but change nothing: media, tags and categories are public)
+- **Per-key write rate limiting** — Token bucket algorithm
 - **CIDR restrictions** — Restrict keys to specific IP ranges
 - **Expiration** — Set expiry dates on keys
 - **Revocation** — Deactivate keys without deleting
@@ -56,6 +56,8 @@ See [[Configuration]] for API security environment variables.
 | GET | `/api/v2/openapi.json` | OpenAPI 3.1 spec (JSON) | Public |
 | GET | `/api/v2/openapi.yaml` | OpenAPI 3.1 spec (YAML) | Public |
 
+**Optional** means the endpoint is public. Without a key, or with a key that lacks `pages:read`, page endpoints return published pages only: a draft answers `not_found`, and asking the list for `status=draft` answers `forbidden`.
+
 ## Public content feeds
 
 RSS/Atom subscriptions are public frontend routes and require no API key:
@@ -79,7 +81,7 @@ Page responses and create/update requests include the following video fields:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `video_url` | string | Embeddable video URL (YouTube, Vimeo, Dailymotion) |
+| `video_url` | string | Embeddable video URL (YouTube) |
 | `video_title` | string | Optional title displayed above the embedded video |
 
 Example page response (partial):
@@ -121,7 +123,9 @@ Example page response (partial):
 ```
 
 `code` is one of: `validation_error` (422), `not_found` (404), `forbidden` (403),
-`conflict` (409), `unauthorized` (401), `internal_error` (500).
+`conflict` (409), `unauthorized` (401), `internal_error` (500). Errors raised by
+the framework or the rate limiter before a service runs can carry other codes,
+for example `bad_request` (400) and `rate_limit_exceeded` (429).
 
 ## Pagination
 
@@ -130,7 +134,7 @@ List endpoints support pagination via query parameters:
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `page` | Page number | `1` |
-| `per_page` | Items per page | `20` (pages), `50` (tags), `100` max |
+| `per_page` | Items per page | `20` (pages, media), `50` (tags), `100` max |
 
 Example:
 ```bash
@@ -139,21 +143,30 @@ curl "http://localhost:8080/api/v2/pages?page=2&per_page=10"
 
 ## Filtering
 
-### Language Filtering
+### Page Filters
 
-Filter content by language:
+`GET /api/v2/pages` accepts `status` (`draft` or `published`; non-published needs
+`pages:read`), `category` and `tag` (IDs), and `include` (`author`, `categories`,
+`tags`):
 ```bash
-curl "http://localhost:8080/api/v2/pages?language=ru"
+curl "http://localhost:8080/api/v2/pages?status=published&category=3&include=tags"
 ```
 
-See [[Multi-Language]] for language support details.
+`GET /api/v2/media` accepts `type` (`image`, `document` or `video`), `folder`
+(ID), `search` and `include` (`variants`, `folder`, `translations`).
+
+The list endpoints do not filter by language. Pages carry a `language_code`
+field, which defaults to the site's default language on create. See
+[[Multi-Language]] for language support details.
 
 ## Rate Limiting
 
-API requests are rate-limited per key using a token bucket algorithm:
+API requests are rate-limited using a token bucket algorithm:
 
-- Default: 100 requests per minute per key (configurable via `OCMS_API_RATE_LIMIT`)
-- When rate limited, the API returns HTTP 429 (Too Many Requests)
+- Every `/api/v2` request is limited per client IP: 100 requests per second, burst of 200
+- Write requests (POST, PUT, PATCH, DELETE) are also limited per API key: 10 requests per second, burst of 20
+- The limits are fixed in code and cannot be configured
+- When rate limited, the API returns HTTP 429 (Too Many Requests) with error code `rate_limit_exceeded`
 
 ## Health Check Endpoints
 
@@ -165,17 +178,16 @@ API requests are rate-limited per key using a token bucket algorithm:
 
 **Public (unauthenticated):** Returns only `{"status":"healthy"}` or `{"status":"degraded"}`.
 
-**Authenticated (admin session or API key):** Returns full details including uptime, version, database latency, disk space. Add `?verbose=true` for Go runtime info.
+**Authenticated (admin or editor session, or API key):** Returns status, timestamp, uptime and version.
+
+**Admin session only:** Also returns the database and disk checks (with latency) and a security summary. Add `?verbose=true` for Go runtime info. An API key or editor session does not unlock these.
 
 ```bash
 # Public
 curl http://localhost:8080/health
 
-# Authenticated with full details
+# API key: status, uptime and version
 curl -H "Authorization: Bearer YOUR_API_KEY" http://localhost:8080/health
-
-# Authenticated with system info
-curl -H "Authorization: Bearer YOUR_API_KEY" "http://localhost:8080/health?verbose=true"
 ```
 
 ## Built-in API Documentation

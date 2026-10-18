@@ -50,14 +50,14 @@ Three layers of login protection:
 |-------|------------|
 | [[hCaptcha]] | Blocks bots before login attempt |
 | IP Rate Limiting | Limits requests per IP (0.5 req/s, burst of 5) |
-| Account Lockout | Locks account after 5 failed attempts |
+| Account Lockout | Locks the email + address pair after 5 failed attempts, and the account itself after 25 |
 
 See [[Login Security]] for full details.
 
 ## Request Security
 
 - **[[CSRF Protection]]**: Fetch Metadata headers with Origin/Referer fallback
-- **SQL Injection Prevention**: 100% SQLC-generated parameterized queries
+- **SQL Injection Prevention**: SQLC-generated parameterized queries for core data access
 - **XSS Prevention**: Go html/template auto-escaping + bluemonday sanitization
 - **CSP Nonce Support**: Per-request nonces across the render pipeline
 - **Frame Ancestors**: CSP `frame-ancestors` directive to prevent clickjacking
@@ -72,7 +72,7 @@ The following headers are set on all responses:
 - `Content-Security-Policy` (CSP), first-party for scripts, styles,
   connections and frames apart from Google Fonts and YouTube frames; a module
   adds the third-party hosts it loads only while it is active
-- `Strict-Transport-Security` (HSTS)
+- `Strict-Transport-Security` (HSTS), whenever `OCMS_ENV` is not `development`; `OCMS_HSTS_PRELOAD=true` adds `preload`
 - `X-Frame-Options: SAMEORIGIN`
 - `X-Content-Type-Options: nosniff`
 - `X-XSS-Protection: 0` (legacy XSS auditor off; CSP is the protection)
@@ -89,7 +89,7 @@ timeouts and redirects carry them too.
 
 ## File Upload Security
 
-- **Size limits**: 20MB maximum upload size (2MB in demo mode)
+- **Size limit**: 20MB maximum upload size (the admin UI disables media uploads in demo mode; the REST API does not check demo mode)
 - **MIME type validation**: Server-side content type checking
 - **Magic number checking**: Validates actual file contents match declared type
 - **UUID-based storage**: Files stored with UUID paths to prevent path traversal
@@ -98,11 +98,11 @@ timeouts and redirects carry them too.
 
 - **Per-key CIDR restrictions**: Restrict API keys to specific IP ranges
 - **Key expiration**: Enforce expiration timestamps on API keys
-- **Rate limiting**: Per-key token bucket rate limiting
+- **Rate limiting**: Token bucket per client IP on every API request, plus per-key limits on write requests
 - **API key maximum lifetime**: Configurable expiry enforcement (default 90 days in production)
 - **Source IP anomaly detection**: Auto-revoke keys on unexpected source IP changes
 - **Global API CIDR policy**: Restrict all API access to trusted networks
-- **Fail-closed forwarding**: Reject requests with malformed X-Forwarded-For chains
+- **Fail-closed forwarding**: Unparseable X-Forwarded-For entries are skipped, and the connecting peer's address is used when no entry parses
 
 See [[Configuration]] for API security environment variables.
 
@@ -124,7 +124,7 @@ See [[Webhooks]] for webhook security configuration.
 ## Trusted Proxy Hardening
 
 - **Trusted proxy configuration**: `OCMS_TRUSTED_PROXIES` for correct client IP detection
-- **Fail-closed forwarding**: Reject malformed forwarding headers from untrusted sources
+- **Fail-closed forwarding**: Forwarding headers from untrusted sources are ignored, and an unusable X-Forwarded-For chain falls back to the peer address
 - **Production requirement**: Configurable startup failure without trusted proxy configuration
 
 See [[Reverse Proxy]] for configuration examples.
@@ -163,7 +163,7 @@ Subscribe to repository releases to receive security update notifications.
 - [ ] Enable SSL/TLS with valid certificate
 - [ ] Configure `OCMS_EMBED_PROXY_TOKEN` (if embed proxy is used)
 - [ ] Set `OCMS_WEBHOOK_ALLOWED_HOSTS` (if webhooks are used)
-- [ ] Set `OCMS_API_ALLOWED_CIDRS` (if API is used)
+- [ ] Set `OCMS_API_ALLOWED_CIDRS` (production startup fails without it unless `OCMS_REQUIRE_API_ALLOWED_CIDRS=false`)
 - [ ] Enable hCaptcha on login form
 - [ ] Change default admin password
 - [ ] Configure firewall (only ports 80/443 open)

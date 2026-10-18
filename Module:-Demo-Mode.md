@@ -8,18 +8,23 @@ When `OCMS_DEMO_MODE=true`, destructive and sensitive operations are blocked:
 
 | Feature | Normal Mode | Demo Mode |
 |---------|-------------|-----------|
-| Create/Edit pages | Allowed | Allowed |
+| Create/Edit pages | Allowed | **Blocked** |
+| Publish/unpublish pages | Allowed | **Blocked** |
 | Delete pages | Allowed | **Blocked** |
-| Create/Edit media | Allowed | Allowed |
+| Upload/Edit media | Allowed | **Blocked** |
 | Delete media | Allowed | **Blocked** |
+| Create/Edit tags, categories, menus, forms, widgets, redirects | Allowed | **Blocked** |
 | User management | Full access | **Blocked** |
 | Site configuration | Full access | **Blocked** |
 | Language management | Full access | **Blocked** |
 | API key management | Full access | **Blocked** |
 | Webhook management | Full access | **Blocked** |
-| Module management | Full access | **Blocked** |
+| Module management (toggle, module settings) | Full access | **Blocked** |
+| Theme settings | Editor access | **Blocked** |
 | Theme import/deletion | Admin access | **Blocked** |
 | Cache clearing | Full access | **Blocked** |
+| Scheduler management | Full access | **Blocked** |
+| SQL execution (DB Manager) | Full access | **Blocked** |
 | Data export/import | Full access | **Blocked** |
 | Delete tags/categories | Allowed | **Blocked** |
 | Delete menus/items | Allowed | **Blocked** |
@@ -40,14 +45,11 @@ Requires `OCMS_DO_SEED=true` for demo content seeding.
 
 Demo mode still allows users to:
 - Browse all admin pages
-- Create and edit pages, tags, categories, menus, forms
-- Upload media (with 2MB size limit)
 - View all settings and configurations
+- Switch the active theme
 - Use the REST API for read operations
 
-## Upload Size Limit
-
-File uploads are limited to **2MB** in demo mode to prevent storage abuse.
+Content is read-only: pages, media, tags, categories, menus, forms, widgets and redirects cannot be created, edited, published or deleted. Media uploads are blocked entirely; the seeded demo content is the only media.
 
 ## User Experience
 
@@ -59,7 +61,7 @@ When a blocked action is attempted:
 
 With `OCMS_DEMO_MODE=true` and `OCMS_DO_SEED=true`:
 
-- **Admin**: demo@example.com / demo1234demo
+- **Admin**: demo@example.com — the password is rotated to a random value on every startup and shown in the informer bar at the top of the site (see [[Module: Informer]])
 - **Editor**: editor@example.com / demo1234demo
 
 ## Security
@@ -70,13 +72,17 @@ Demo mode prevents:
 - User privilege escalation
 - External service abuse (webhooks)
 - Data exfiltration (export)
-- Storage exhaustion (upload limits)
+- Storage exhaustion (media uploads are blocked)
 
-It does **not** prevent creating content (use scheduled resets for public demos).
+It does **not** prevent junk arriving through public forms and other visitor traffic; the scheduled reset clears it.
 
 ## Fly.io Deployment
 
 See [[Deploy: Fly.io]] for complete demo deployment instructions.
+
+## Scheduled Reset
+
+The application resets itself in demo mode: a scheduler job `demo_reset` runs daily at 01:00 server time, UTC on Fly.io (no manual trigger), deleting the database and uploads and sending SIGTERM so the process restarts and re-seeds. At startup, if more than 24 hours have passed since the last reset, the same reset runs before the database is opened.
 
 ## Scheduler Restrictions
 

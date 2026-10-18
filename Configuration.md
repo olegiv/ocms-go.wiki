@@ -13,11 +13,13 @@ oCMS is configured through environment variables. You can set them directly or u
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `OCMS_DB_PATH` | Path to SQLite database file | `./data/ocms.db` |
+| `OCMS_ENV_FILE` | Env file to read instead of `./.env` (site instance mode; `site.mk` sets it to the site's `.env`). The server and `ocms migrate` refuse to start if it is missing, unreadable or does not parse; a `./.env` that does not parse is refused too, a missing one ignored. Variables already in the environment win over the file | `./.env` |
 | `OCMS_SERVER_HOST` | Server host address | `localhost` |
 | `OCMS_SERVER_PORT` | Server port number | `8080` |
 | `OCMS_ENV` | Environment mode (`development`/`production`) | `development` |
 | `OCMS_LOG_LEVEL` | Log level (`debug`/`info`/`warn`/`error`) | `info` |
-| `OCMS_CUSTOM_DIR` | Directory for custom themes and modules | `./custom` |
+| `OCMS_ERROR_LOG_PATH` | Path for a separate error log file (5xx/ERROR+ also go to stdout) | — |
+| `OCMS_CUSTOM_DIR` | Directory for custom themes (custom modules are compiled into the binary and do not use it) | `./custom` |
 | `OCMS_ACTIVE_THEME` | Active theme (overrides DB/admin setting) | `default` |
 | `OCMS_SITE_URL` | Full site URL written into site config on startup (overrides DB/admin setting). RSS/Atom feeds, the sitemap and agent-discovery documents answer 503 until it is set. Scheme and host only, e.g. `https://example.com` — a path, query, fragment, credentials or an out-of-range port fails startup, because routes are served from the root | - |
 | `OCMS_UPLOADS_DIR` | Directory for uploaded media files | `./uploads` |
@@ -29,7 +31,7 @@ oCMS is configured through environment variables. You can set them directly or u
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `OCMS_CACHE_TTL` | Default cache TTL in seconds | `3600` |
-| `OCMS_REDIS_URL` | Redis URL for distributed caching | — |
+| `OCMS_REDIS_URL` | Redis URL; the connection shows in the cache admin, but the caches stay in memory per process (see [[Caching]]) | — |
 | `OCMS_CACHE_PREFIX` | Redis key prefix | `ocms:` |
 | `OCMS_CACHE_MAX_SIZE` | Max entries for in-memory cache | `10000` |
 
@@ -41,13 +43,15 @@ See [[Caching]] for details on the caching system.
 |----------|-------------|---------|
 | `OCMS_HCAPTCHA_SITE_KEY` | hCaptcha site key for login protection | — |
 | `OCMS_HCAPTCHA_SECRET_KEY` | hCaptcha secret key for login protection | — |
+| `OCMS_HCAPTCHA_DISABLED` | Force-disable hCaptcha regardless of database settings | `false` |
 | `OCMS_TRUSTED_PROXIES` | Trusted reverse-proxy CIDRs/IPs | — |
 | `OCMS_REQUIRE_TRUSTED_PROXIES` | Fail startup in production without trusted proxies | `true` in production |
 | `OCMS_SANITIZE_PAGE_HTML` | Sanitize page HTML before rendering | `true` in production |
 | `OCMS_REQUIRE_SANITIZE_PAGE_HTML` | Fail startup in production if sanitization disabled | `true` in production |
 | `OCMS_BLOCK_SUSPICIOUS_PAGE_HTML` | Reject page writes with suspicious HTML | `true` in production |
-| `OCMS_REQUIRE_BLOCK_SUSPICIOUS_PAGE_HTML` | Fail startup if suspicious markup blocking disabled | `true` in production |
+| `OCMS_REQUIRE_BLOCK_SUSPICIOUS_PAGE_HTML` | Fail startup if suspicious markup blocking is disabled or existing pages contain suspicious markers | `true` in production |
 | `OCMS_REQUIRE_FORM_CAPTCHA` | Require captcha on all public form submissions | `true` in production |
+| `OCMS_HSTS_PRELOAD` | Append `; preload` to the HSTS header in production; enable only after submitting to the HSTS preload list (see [[Reverse Proxy]]) | `false` |
 
 See [[Security]], [[hCaptcha]], and [[Login Security]] for more details.
 
@@ -56,14 +60,13 @@ See [[Security]], [[hCaptcha]], and [[Login Security]] for more details.
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `OCMS_API_ALLOWED_CIDRS` | Global source CIDRs/IPs allowed to use API keys | — |
-| `OCMS_REQUIRE_API_ALLOWED_CIDRS` | Fail API key auth without global source CIDRs | `true` in production |
+| `OCMS_REQUIRE_API_ALLOWED_CIDRS` | Fail startup in production without global source CIDRs; elsewhere, refuse API key auth without them | `true` in production |
 | `OCMS_REQUIRE_API_KEY_EXPIRY` | Require API keys to have expiration timestamps | `true` in production |
 | `OCMS_REQUIRE_API_KEY_SOURCE_CIDRS` | Require per-key source CIDR restrictions | `true` in production |
 | `OCMS_REVOKE_API_KEY_ON_SOURCE_IP_CHANGE` | Deactivate API keys on source IP change | `true` in production |
 | `OCMS_API_KEY_MAX_TTL_DAYS` | Maximum API key lifetime in days (0 disables, max 365) | `90` in production |
-| `OCMS_API_RATE_LIMIT` | API requests per minute per key | `100` |
 
-See [[REST API]] for API documentation.
+API rate limits are fixed in code and have no setting; see [[REST API]] for them and for API documentation.
 
 ## Embed Proxy
 
@@ -71,8 +74,8 @@ See [[REST API]] for API documentation.
 |----------|-------------|---------|
 | `OCMS_EMBED_ALLOWED_ORIGINS` | Allowed browser origins for embed proxy routes | — |
 | `OCMS_EMBED_ALLOWED_UPSTREAM_HOSTS` | Allowed upstream hosts for embed API endpoints | — |
-| `OCMS_REQUIRE_EMBED_ALLOWED_ORIGINS` | Fail startup without origin allowlist | `true` in production |
-| `OCMS_REQUIRE_EMBED_ALLOWED_UPSTREAM_HOSTS` | Fail startup without upstream host allowlist | `true` in production |
+| `OCMS_REQUIRE_EMBED_ALLOWED_ORIGINS` | Fail startup if the embed proxy is active without an origin allowlist | `true` in production |
+| `OCMS_REQUIRE_EMBED_ALLOWED_UPSTREAM_HOSTS` | Fail startup if the embed proxy is active without an upstream host allowlist | `true` in production |
 | `OCMS_EMBED_PROXY_TOKEN` | Secret for signed embed proxy tokens | — |
 | `OCMS_REQUIRE_EMBED_PROXY_TOKEN` | Enforce proxy token in non-production | `false` |
 
@@ -81,9 +84,10 @@ See [[REST API]] for API documentation.
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `OCMS_WEBHOOK_ALLOWED_HOSTS` | Allowed destination hosts for webhook deliveries | — |
-| `OCMS_REQUIRE_WEBHOOK_ALLOWED_HOSTS` | Fail startup without destination host allowlist | `true` in production |
+| `OCMS_REQUIRE_WEBHOOK_ALLOWED_HOSTS` | Fail startup if active webhooks exist without a destination host allowlist | `true` in production |
 | `OCMS_MIGRATOR_ALLOWED_DB_HOSTS` | Allowed source-database hosts for the Migrator module (bare hostnames/IPs, no port) | — |
 | `OCMS_REQUIRE_MIGRATOR_ALLOWED_DB_HOSTS` | Fail startup when the Migrator module is active without a source-database host allowlist | `true` in production |
+| `OCMS_MIGRATOR_ALLOWED_FILE_ROOTS` | Comma-separated absolute roots from which the Migrator may read local media; `DRUPAL_FILES`, `ELEFANT_FILES` and `PHPNUKE_FILES` are also trusted roots, and media import fails closed when none are configured | — |
 | `OCMS_WEBHOOK_FORM_DATA_MODE` | Form webhook payload mode (`redacted`/`none`/`full`) | `redacted` |
 | `OCMS_REQUIRE_WEBHOOK_FORM_DATA_MINIMIZATION` | Fail startup when form payload mode is `full` | `true` in production |
 | `OCMS_REQUIRE_HTTPS_OUTBOUND` | Require HTTPS for outbound integration URLs | `true` in production |

@@ -17,7 +17,7 @@ Each page supports custom SEO fields:
 Full support for social media sharing optimization:
 - **og:title** — Social sharing title
 - **og:description** — Social sharing description
-- **og:image** — Featured image for social sharing (uses `large` variant from [[Media Library]])
+- **og:image** — The page's own social image if set (its original file when it has no variants), otherwise its featured image, using the 1200x630 `og` variant when present, then `large`, then `medium`; without either, the site's default OG image (see [[Media Library]])
 - **Twitter Card** — Automatic Twitter Card meta tags
 
 ## Structured data and breadcrumbs
@@ -48,9 +48,11 @@ WebSite data with the [Schema Markup Validator](https://validator.schema.org/).
 ## Sitemap
 
 An XML sitemap is auto-generated at `/sitemap.xml`:
-- Includes all published pages
+- Includes language homepages, published pages that are not marked **NoIndex**, and category and tag archives
+- Leaves out pages, categories and tags in inactive languages
 - Automatically updated when content changes
 - Cached for performance (see [[Caching]])
+- Answers 503 until the site URL is configured
 
 ## RSS and Atom feeds
 

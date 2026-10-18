@@ -18,8 +18,11 @@ Per site:
 ├── uploads/                    # Media files
 ├── custom/                     # Custom themes/modules (optional)
 ├── backups/                    # Automated backups
+├── logs/ocms.log               # App log (stdout + stderr); logs/error.log is the error-only log
 ├── .env                        # Environment config
-└── ocms.pid                    # PID file
+└── ocms.pid                    # PID file (ocmsctl mode)
+
+/etc/systemd/system/ocms@example_com.service.d/instance.conf   # Per-site systemd override
 ```
 
 ## Quick Start
@@ -32,6 +35,7 @@ mkdir -p bin
 curl -L https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-amd64.tar.gz | tar -xz ocms
 mv ocms bin/ocms-linux-amd64
 scp bin/ocms-linux-amd64 user@server:/tmp/ocms
+ssh user@server mkdir -p /tmp/ocms-setup
 scp scripts/deploy/* user@server:/tmp/ocms-setup/
 
 # On the server:
@@ -41,7 +45,7 @@ sudo chmod 755 /opt/ocms/bin/ocms
 sudo cp /tmp/ocms-setup/ocmsctl /opt/ocms/bin/
 sudo chmod 755 /opt/ocms/bin/ocmsctl
 sudo cp /tmp/ocms-setup/ocms@.service /etc/systemd/system/
-for script in setup-site.sh deploy-multi.sh backup-multi.sh healthcheck-multi.sh helper.sh; do
+for script in setup-site.sh deploy-multi.sh backup-multi.sh healthcheck-multi.sh generate-logrotate.sh helper.sh; do
     sudo cp /tmp/ocms-setup/$script /opt/ocms/
     sudo chmod 755 /opt/ocms/$script
 done
@@ -56,9 +60,11 @@ For development builds, replace the release download with `make build-linux-amd6
 sudo /opt/ocms/setup-site.sh example.com example_com
 ```
 
-Arguments: `domain`, `system-user`, `port` (auto-assigned from 8081), `group` (default: `psaserv`).
+Arguments: `domain`, `system-user`, `port` (auto-assigned from 8081), `group` (default: `psaserv`). Option: `--path PATH` for a custom instance directory (absolute, under `/var/www/vhosts/<domain>/`, parent directory must exist).
 
-The script creates directories, generates a session secret, creates the systemd drop-in, and prints the Nginx snippet for Plesk.
+The script creates directories, generates a session secret and an embed proxy token, writes the `.env`, creates the systemd drop-in, registers the site in `/etc/ocms/sites.conf`, and prints the Nginx snippet for Plesk.
+
+The generated `.env` sets `OCMS_ENV=production`, and in production the application refuses to start unless `OCMS_TRUSTED_PROXIES` (`127.0.0.1` for the local nginx) and `OCMS_API_ALLOWED_CIDRS` are set, or the matching `OCMS_REQUIRE_TRUSTED_PROXIES` / `OCMS_REQUIRE_API_ALLOWED_CIDRS` is explicitly `false`. The script does not write them, so add them to the site's `.env` before starting it.
 
 ### 3. Configure SSL in Plesk
 
@@ -102,10 +108,11 @@ ocmsctl <command> <site-id> [options]
 
 Commands:
   start   <site-id> [--foreground]  Start instance
-  stop    <site-id>                 Stop instance
+  stop    <site-id>                 Stop instance (SIGTERM, SIGKILL after 60 s)
   restart <site-id>                 Restart instance
   status  <site-id>                 Show status and health
   logs    <site-id> [--follow|-f]   View logs
+  logs    <site-id> --errors [--follow]  View the error-only log
   list                              List all sites with status
   health  <site-id>                 Check health endpoint
 ```
@@ -120,6 +127,8 @@ Commands:
 
 Options: `-u USER` (SSH user), `--skip-build`, `--dry-run`.
 
+The binary is uploaded to `/opt/ocms/bin/ocms-linux-amd64`, but `ocmsctl` and `ocms@.service` run `/opt/ocms/bin/ocms`, so the upload alone does not replace the running binary. Install it on the server (`sudo install -m 755 /opt/ocms/bin/ocms-linux-amd64 /opt/ocms/bin/ocms`, which replaces the file rather than writing into the running binary, then restart the instances) or use `deploy-multi.sh`. The same applies to `deploy.sh` below.
+
 ### With Custom Content
 
 ```bash
@@ -127,13 +136,15 @@ Options: `-u USER` (SSH user), `--skip-build`, `--dry-run`.
   -v /var/www/vhosts/example.com/ocms -o hosting
 ```
 
-Options: `-v VHOST` (vhost path), `-o OWNER`, `--skip-binary`, `--dry-run`.
+Options: `-v VHOST` (instance directory), `-o OWNER`, `-g GROUP`, `--skip-binary`, `--skip-build`, `--sync-custom`, `--dry-run`.
 
 ### Multi-Instance (On Server)
 
 ```bash
 sudo /opt/ocms/deploy-multi.sh /tmp/ocms
 ```
+
+Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms`, restarts every site in `sites.conf` through systemd, and health-checks each one. It only stops systemd units: stop any instance started with `ocmsctl` first, or copying the binary fails ("Text file busy") and aborts the deploy after the units were stopped.
 
 ## Syncing Production to Development
 
@@ -168,6 +179,7 @@ Auto-restarts failed systemd instances (max 3 attempts, 5-min cooldown). Support
 
 ```bash
 # /etc/cron.d/ocms-multi
+SHELL=/bin/bash
 0 3 * * * root /opt/ocms/backup-multi.sh >> /var/log/ocms-backup.log 2>&1
 */5 * * * * root /opt/ocms/healthcheck-multi.sh 2>&1 | grep -v "^$"
 ```
@@ -175,10 +187,10 @@ Auto-restarts failed systemd instances (max 3 attempts, 5-min cooldown). Support
 ## Log Rotation
 
 ```bash
-sudo cp /opt/ocms/ocms-logrotate.conf /etc/logrotate.d/ocms
+sudo /opt/ocms/generate-logrotate.sh
 ```
 
-Rotates daily, keeps 30 days, compresses with gzip.
+Generates `/etc/logrotate.d/ocms` from `sites.conf` (re-run after adding or removing sites). Each site's `logs/*.log` is rotated daily, 30 days kept, compressed with gzip, using `copytruncate`.
 
 ## File Permissions
 
@@ -195,9 +207,9 @@ Rotates daily, keeps 30 days, compresses with gzip.
 Sites are tracked in `/etc/ocms/sites.conf`:
 
 ```
-# SITE_ID VHOST_PATH SYSTEM_USER PORT
-example_com /var/www/vhosts/example.com example_com 8081
-blog_example_com /var/www/vhosts/blog.example.com bloguser 8082
+# SITE_ID INSTANCE_DIR SYSTEM_USER PORT
+example_com /var/www/vhosts/example.com/ocms example_com 8081
+blog_example_com /var/www/vhosts/blog.example.com/ocms bloguser 8082
 ```
 
 Comment out a line to disable a site without removing data.
@@ -231,7 +243,7 @@ sudo rm -rf /var/www/vhosts/example.com/ocms
 sudo systemctl status ocms@example_com
 sudo journalctl -u ocms@example_com -n 50
 ```
-Common: missing `OCMS_SESSION_SECRET`, permission denied on data/, port in use, missing systemd drop-in (see next).
+Common: missing `OCMS_SESSION_SECRET`, missing `OCMS_TRUSTED_PROXIES` / `OCMS_API_ALLOWED_CIDRS` in production, permission denied on data/, port in use, missing systemd drop-in (see next).
 
 ### Systemd Drop-In Missing
 If the journal says `OCMS_SESSION_SECRET is not set` but `.env` exists and contains it, the per-instance drop-in is gone. Confirm:
@@ -250,6 +262,8 @@ WorkingDirectory=/var/www/vhosts/example.com/ocms
 EnvironmentFile=/var/www/vhosts/example.com/ocms/.env
 ReadWritePaths=/var/www/vhosts/example.com/ocms
 SyslogIdentifier=ocms-example_com
+StandardOutput=append:/var/www/vhosts/example.com/ocms/logs/ocms.log
+StandardError=append:/var/www/vhosts/example.com/ocms/logs/ocms.log
 EOF
 sudo systemctl daemon-reload
 sudo systemctl start ocms@example_com

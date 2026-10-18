@@ -24,7 +24,7 @@ unpublishing, deletion and taxonomy changes appear on the next request.
 
 ## Full-Text Search
 
-Built-in SQLite FTS5 search provides fast content discovery across all published pages. Search indexes page titles and body content.
+Built-in SQLite FTS5 search provides fast content discovery across all published pages. Search indexes page titles, body content and SEO meta fields (title, description, keywords).
 
 ## Content Organization
 

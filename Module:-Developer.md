@@ -12,7 +12,7 @@ This module is intended for **development and testing purposes only**. It helps 
 - Generate 5-20 random categories (nested hierarchy) with translations
 - Generate 5-20 placeholder images (colored rectangles)
 - Generate 5-20 published pages with tags, categories, and featured images
-- Generate 5-10 menu items in Main Menu (nested, linked to pages)
+- Generate 3-7 menu items in every menu (nested, linked to pages)
 - Automatic translations for all active languages
 - Track all generated items for bulk deletion
 - Clean up generated content with one click
@@ -33,13 +33,13 @@ Click **Generate Test Data** to create random content:
 2. **Categories (5-20)**: Nested structure (~40% root, ~40% children, ~20% grandchildren)
 3. **Images (5-20)**: Colored placeholder JPEGs (800x600) with variants
 4. **Pages (5-20)**: Published pages with Lorem Ipsum content, tags, categories, and featured images
-5. **Menu Items (5-10)**: Items in Main Menu, ~40% nested, linked to generated pages
+5. **Menu Items (3-7 per menu)**: Items in every existing menu, ~40% nested, linked to pages
 
 Each item includes translations for all active languages.
 
 ### Delete All Generated Data
 
-Click **Delete All Generated Data** to remove all module-generated content. Only items tracked by this module are deleted — manually created items are preserved.
+Click **Delete All Generated Data** to remove all module-generated content. Only items tracked by this module are deleted — manually created items (and the menus themselves) are preserved. Media files are removed through a persisted retry queue; if earlier cleanups are still pending, the delete is refused with an error.
 
 ## Image Generation
 
@@ -47,7 +47,8 @@ Placeholder images are generated programmatically:
 - **Size**: 800x600 pixels (original)
 - **Format**: JPEG at 85% quality
 - **Colors**: 10 predefined colors
-- **Variants**: thumbnail (150x150), medium (800x600), large (1920x1080)
+- **Variants**: thumbnail (150x150), grid (256x256), small (400x300), medium (800x600), large (1920x1080), og (1200x630)
+- **Location**: under `OCMS_UPLOADS_DIR` (default `./uploads`)
 
 ## Routes
 
@@ -59,7 +60,7 @@ Placeholder images are generated programmatically:
 
 ## Best Practices
 
-1. **Use in development only** — Never enable in production
+1. **Use in development only** — The module registers inactive outside `development` and cannot be enabled in `production`
 2. **Clear before regenerating** — Delete existing data before creating new
 3. **Check language setup** — Ensure languages are configured before generating
 4. **Toggle off when not needed** — Disable from **Admin > Modules**

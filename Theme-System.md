@@ -29,8 +29,8 @@ at `examples/themes/tiny-sample.tar.gz`. The import card links to it, and the
 describes it. It has the eight required page templates, responsive CSS, and an
 SVG preview, with no JavaScript or external asset dependencies. Its identifier is `tiny-sample`, distinct from the existing
 `starter` theme. The archive is kept outside `custom/themes/`, so it is not
-already installed. Its labels are English; public forms, widgets, custom menus,
-and theme settings are omitted.
+already installed. Its labels are English; widgets, custom menus, and theme
+settings are omitted.
 
 ### Archive Format
 
@@ -220,7 +220,10 @@ Render in templates:
 
 ```html
 {{range (index .Widgets "sidebar")}}
-    {{renderWidget . $.ThemeSettings $.LangCode}}
+    <div class="widget widget-{{.Type}}">
+        {{if .Title}}<h3>{{.Title}}</h3>{{end}}
+        {{.Content}}
+    </div>
 {{end}}
 ```
 
@@ -249,17 +252,17 @@ The base layout must include integration hooks for oCMS features:
     <link rel="stylesheet" href="/themes/mytheme/static/css/theme.css">
 
     <!-- Integration hooks (required) -->
-    {{privacyHead}}
-    {{analyticsExtHead}}
+    {{privacyHead .CSPNonce}}
+    {{analyticsExtHead .CSPNonce}}
     {{embedHead .CSPNonce .PageOrigin}}
 </head>
 <body>
-    {{informerBar}}
+    {{informerBar .CSPNonce}}
+    {{analyticsExtBody .CSPNonce}}
     {{template "header.html" .}}
     <main>{{template "content" .}}</main>
     {{template "footer.html" .}}
 
-    {{analyticsExtBody}}
     {{embedBody .CSPNonce .PageOrigin}}
     <script src="/themes/mytheme/static/js/theme.js"></script>
 </body>
@@ -270,12 +273,12 @@ The base layout must include integration hooks for oCMS features:
 
 | Hook | Location | Purpose |
 |------|----------|---------|
-| `{{privacyHead}}` | `<head>` | Privacy consent scripts |
-| `{{analyticsExtHead}}` | `<head>` | External analytics head scripts |
-| `{{analyticsExtBody}}` | Before `</body>` | External analytics body scripts |
+| `{{privacyHead .CSPNonce}}` | `<head>` | Privacy consent scripts |
+| `{{analyticsExtHead .CSPNonce}}` | `<head>` | External analytics head scripts |
+| `{{analyticsExtBody .CSPNonce}}` | After `<body>` | External analytics noscript fallbacks |
 | `{{embedHead .CSPNonce .PageOrigin}}` | `<head>` | Embedded head content |
 | `{{embedBody .CSPNonce .PageOrigin}}` | Before `</body>` | Embedded body content |
-| `{{informerBar}}` | After `<body>` | [[Informer bar|Module: Informer]] widget |
+| `{{informerBar .CSPNonce}}` | After `<body>` | [[Informer bar|Module: Informer]] widget |
 
 ### Template Data
 
@@ -297,8 +300,8 @@ Common data available in all templates:
 | `.Pages` | array | List of pages (list/archive views) |
 | `.Categories` | array | Available categories |
 | `.Tags` | array | Available tags |
-| `.HeaderMenuItems` | array | Header navigation items |
-| `.FooterMenuItems` | array | Footer navigation items |
+| `.Navigation` | array | Header navigation items |
+| `.FooterNav` | array | Footer navigation items |
 | `.ThemeSettings` | map | Theme setting values |
 | `.Widgets` | map | Widgets by area |
 | `.Pagination` | object | Pagination state |
