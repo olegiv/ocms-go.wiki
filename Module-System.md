@@ -21,11 +21,12 @@ Modules can:
 | [[Module: Migrator]] | Content import from Elefant, Drupal and PHP-Nuke |
 | [[Module: Informer]] | Dismissible notification bar |
 | [[Module: Demo Mode]] | Security restrictions for public demos |
-| analytics_ext | External analytics integration |
-| analytics_int | Internal analytics tracking |
-| embed | Content embed/iframe proxy |
+| [[Module: External Analytics]] | GA4, GTM and Matomo injection |
+| [[Module: Internal Analytics]] | First-party page views and reads |
+| [[Module: Embed]] | Dify AI chat widget and its proxy |
 | hcaptcha | [[hCaptcha]] bot protection |
-| privacy | Privacy/GDPR compliance |
+| [[Module: MCP Server]] | Read-only MCP endpoint for AI agents |
+| [[Module: Privacy]] | Klaro consent banner, Google Consent Mode v2 |
 | [[Module: Sentinel]] | IP banning, auto-ban paths, honeypot auto-ban, whitelist |
 
 ## Creating a Custom Module

@@ -16,6 +16,7 @@
 - [[Multi-Language]]
 - [[SEO]]
 - [[Feeds]]
+- [[Video Embedding]]
 - [[Agent-Ready]]
 
 **Administration**
@@ -50,6 +51,11 @@
 - [[Module: Migrator]]
 - [[Module: Informer]]
 - [[Module: Demo Mode]]
+- [[Module: Internal Analytics]]
+- [[Module: External Analytics]]
+- [[Module: Privacy]]
+- [[Module: Embed]]
+- [[Module: MCP Server]]
 
 **Deployment**
 - [[Deployment]]

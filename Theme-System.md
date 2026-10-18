@@ -92,7 +92,7 @@ are written to the server log. Hidden `.theme-import-*`
 and `.theme-delete-*` directories left after a crash are ignored at startup and
 may be removed while the server is stopped.
 
-Import and deletion are disabled in [[Module: Demo Mode|demo mode]]. These
+Import and deletion are disabled in [[demo mode|Module: Demo Mode]]. These
 features do not include browser file editing, replacement, creation, or export.
 
 ## Quick Start
@@ -275,7 +275,7 @@ The base layout must include integration hooks for oCMS features:
 | `{{analyticsExtBody}}` | Before `</body>` | External analytics body scripts |
 | `{{embedHead .CSPNonce .PageOrigin}}` | `<head>` | Embedded head content |
 | `{{embedBody .CSPNonce .PageOrigin}}` | Before `</body>` | Embedded body content |
-| `{{informerBar}}` | After `<body>` | [[Module: Informer|Informer bar]] widget |
+| `{{informerBar}}` | After `<body>` | [[Informer bar|Module: Informer]] widget |
 
 ### Template Data
 

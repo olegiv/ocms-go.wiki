@@ -58,7 +58,7 @@ protected, including custom overrides of core themes. Deletion retains saved
 settings and widgets for reinstallation.
 
 Import and deletion require an administrator and CSRF validation and are
-disabled in [[Module: Demo Mode|demo mode]]. The admin labels and feedback are
+disabled in [[demo mode|Module: Demo Mode]]. The admin labels and feedback are
 available in English and Russian. See [[Theme System]] for archive limits,
 packaging rules, and the bundled Tiny Sample archive.
 
