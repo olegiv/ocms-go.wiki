@@ -144,7 +144,7 @@ Options: `-v VHOST` (instance directory), `-o OWNER`, `-g GROUP`, `--skip-binary
 sudo /opt/ocms/deploy-multi.sh /tmp/ocms
 ```
 
-Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms` while the sites still run, stops every site in `sites.conf` with `ocmsctl stop` (through systemd or its PID file, whichever runs it), starts every site through systemd, and health-checks each one.
+Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms` while the sites still run, stops every site in `sites.conf` with `ocmsctl stop` (through systemd or its PID file, whichever runs it), starts every site through systemd, and health-checks each one. A site that fails to stop or start is reported as failed and the others carry on; a site that did not stop is not started, because its old process may still be running.
 
 ## Syncing Production to Development
 
