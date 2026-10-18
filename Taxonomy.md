@@ -8,7 +8,7 @@ Categories provide hierarchical content organization:
 - **Nested Structure** — Create parent-child category hierarchies for tree-based navigation
 - **Category Pages** — Each category has a public page listing its content at `/category/{slug}`
 - **Translation** — Categories can be translated into multiple languages (see [[Multi-Language]])
-- **Admin Management** — Full CRUD at `/admin/categories`; siblings are ordered by position, then name; set the position through the [[REST API]] (`position`) or an import, as the admin form's Position field is not saved yet
+- **Admin Management** — Full CRUD at `/admin/categories`; siblings are ordered by position, then name; set the position in the category form, through the [[REST API]] (`position`) or by an import
 
 ## Tags
 

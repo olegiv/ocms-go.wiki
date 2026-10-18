@@ -127,7 +127,7 @@ Commands:
 
 Options: `-u USER` (SSH user), `--skip-build`, `--dry-run`.
 
-The binary is uploaded to `/opt/ocms/bin/ocms-linux-amd64`, but `ocmsctl` and `ocms@.service` run `/opt/ocms/bin/ocms`, so the upload alone does not replace the running binary. Install it on the server (`sudo install -m 755 /opt/ocms/bin/ocms-linux-amd64 /opt/ocms/bin/ocms`, which replaces the file rather than writing into the running binary, then restart the instances) or use `deploy-multi.sh`. The same applies to `deploy.sh` below.
+The script backs up the running binary, `/opt/ocms/bin/ocms`, to `ocms.backup` (a failed backup stops the deploy), uploads the new binary to `/opt/ocms/bin/ocms-linux-amd64`, installs it as `/opt/ocms/bin/ocms` while the instances still run (copying it beside that file and renaming it over, so a failed install stops nothing), then restarts the listed instances. `deploy.sh` below does the same for one instance. All instances share `/opt/ocms/bin/ocms`, so instances not listed keep running the old binary until they restart.
 
 ### With Custom Content
 
@@ -144,7 +144,7 @@ Options: `-v VHOST` (instance directory), `-o OWNER`, `-g GROUP`, `--skip-binary
 sudo /opt/ocms/deploy-multi.sh /tmp/ocms
 ```
 
-Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms`, restarts every site in `sites.conf` through systemd, and health-checks each one. It only stops systemd units: stop any instance started with `ocmsctl` first, or copying the binary fails ("Text file busy") and aborts the deploy after the units were stopped.
+Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms` while the sites still run, stops every site in `sites.conf` with `ocmsctl stop` (through systemd or its PID file, whichever runs it), starts every site through systemd, and health-checks each one.
 
 ## Syncing Production to Development
 

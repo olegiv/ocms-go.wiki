@@ -22,7 +22,13 @@ The image defaults to `OCMS_ENV=production`, which refuses `OCMS_DO_SEED=true`
 and fails to start without `OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS`,
 so this first, seeded run sets `OCMS_ENV=development`. Change the admin
 credentials before starting in production: production startup refuses to run
-while the default seeded credentials are active.
+while the default seeded credentials are active. A production container also
+needs, in a `.env` file beside `docker-compose.yml`: `OCMS_TRUSTED_PROXIES`,
+`OCMS_API_ALLOWED_CIDRS`, `OCMS_EMBED_PROXY_TOKEN` while the Embed module is
+active (it is on a fresh install), and the hCaptcha keys or
+`OCMS_REQUIRE_FORM_CAPTCHA=false`. Compose passes the container every variable
+the app reads except the listen address, the port and the `/app` paths, which
+it fixes.
 
 The port is published on `127.0.0.1` only. Set `OCMS_PUBLISH_ADDRESS=0.0.0.0`
 when a reverse proxy on another host, or a container that uses the host's
@@ -92,14 +98,14 @@ OCMS_HCAPTCHA_SECRET_KEY=your-secret-key
 OCMS_REDIS_URL=redis://redis:6379/0
 ```
 
-`docker-compose.yml` passes only the variables listed in its `environment:`
-section into the container; a `.env` file beside it only feeds those
-substitutions. `OCMS_TRUSTED_PROXIES` is listed but commented out, and
-`OCMS_API_ALLOWED_CIDRS`, the `OCMS_EMBED_*` and `OCMS_WEBHOOK_*` variables and
-`OCMS_SITE_URL` are not listed, so add each one you use to that list. Production
-startup fails without `OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS` unless
+`docker-compose.yml` passes every variable the app reads into the container,
+except the listen address, the port and the `/app` paths, which it fixes.
+Most are listed without a value: each takes its value from the shell or the
+`.env` file beside `docker-compose.yml` and stays unset when neither has it, so
+production's secure defaults still apply. Production startup fails without
+`OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS` unless
 `OCMS_REQUIRE_TRUSTED_PROXIES` and `OCMS_REQUIRE_API_ALLOWED_CIDRS` are set to
-`false`, and those two flags are not listed either.
+`false`, so set the two allowlists in that `.env`.
 
 Then start with:
 ```bash

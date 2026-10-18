@@ -316,6 +316,19 @@ when the configured site origin is missing or invalid. Existing custom themes
 can add the same loop to advertise subscriptions. See [[Feeds]] for endpoints,
 visibility and HTTP behavior.
 
+### Checkbox Fields in Forms
+
+A checkbox field's checked options reach `pages/form.html` in `.Values` joined with
+`, `. Use `checkedOption` to mark a box checked when a form is shown again after a
+validation error; it matches whole options, so `Post` is not checked by `Postcard`:
+
+```html
+<input type="checkbox" name="{{$fieldName}}" value="{{$opt}}"
+       {{if checkedOption (index $.Values $fieldName) $opt}}checked{{end}}>
+```
+
+`contains` matches substrings of the joined value and checks such boxes wrongly.
+
 ## Translations
 
 Theme translations override global translations for specific keys. Use `TTheme` in templates for theme-aware translations with global fallback:
