@@ -155,6 +155,8 @@ Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one
 
 Options: `--no-db`, `--no-uploads`, `--no-logs`, `--sync-custom`, `--dry-run`.
 
+The script stops the production instance while it copies the data, then starts it and waits for it to report healthy (`ocmsctl health`), exiting 1 when it does not. If a step fails or the sync is interrupted, it starts the instance again before exiting; if the stop fails, it copies nothing.
+
 ## Backups
 
 ```bash
@@ -173,7 +175,7 @@ Backups include database, uploads, and custom content (if present). Stored in ea
 sudo /opt/ocms/healthcheck-multi.sh
 ```
 
-Auto-restarts failed systemd instances (max 3 attempts, 5-min cooldown). Supports optional Slack and email alerting.
+Restarts sites that are running but unhealthy (at most 3 times per outage), reports crash-looping (`activating`) and `failed` units without restarting them, skips `inactive` ones, and exits with the number of sites that are down. Supports optional Slack and email alerting, once per outage. Run it as root: its state lives in `/run/ocms-health/`, which only root can write.
 
 ## Cron Jobs
 
@@ -278,7 +280,7 @@ sudo systemctl is-enabled 'ocms@*'                       # any "disabled"?
 sudo awk '!/^#/ && NF>0 {print $1}' /etc/ocms/sites.conf \
   | xargs -I{} sudo systemctl enable --now ocms@{}
 ```
-`healthcheck-multi.sh` does **not** revive this — it only restarts active-but-unhealthy units, not inactive/failed ones. `systemctl enable` is the only reboot-safe fix.
+`healthcheck-multi.sh` does **not** revive this — it restarts only units that are active but unhealthy, reports crash-looping (`activating`) and `failed` ones, and skips `inactive` ones. `systemctl enable` is the only reboot-safe fix.
 
 ### 502 Bad Gateway
 ```bash
