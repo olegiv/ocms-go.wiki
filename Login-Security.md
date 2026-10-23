@@ -94,8 +94,67 @@ Account lockout prevents password guessing attacks by temporarily blocking login
 ### Security Features
 
 - **Non-existent email protection**: Failed attempts are tracked even for non-existent email addresses to prevent user enumeration attacks
-- **Successful login reset**: A successful login clears the failed attempt counters in both scopes
+- **Successful login reset**: A successful login clears the failed attempt counters in both scopes. Confirming the password for a sensitive change (a user change, a theme import, the first authenticator setup) does not
 - **Automatic cleanup**: Stale tracking entries are automatically removed
+
+## Two-Factor Authentication
+
+oCMS has a built-in second factor: a six-digit code from an authenticator app
+(TOTP: 1Password, Bitwarden, Google Authenticator, Microsoft Authenticator and
+others), with ten single-use recovery codes for a lost device.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OCMS_MFA_KEY` | — | Seals the authenticator secrets at rest (min 32 bytes, distinct from `OCMS_SESSION_SECRET`). `openssl rand -base64 32` |
+| `OCMS_REQUIRE_MFA` | `true` in production | Every account (admin, editor, public) must pass a second factor; needs `OCMS_MFA_KEY` |
+
+Back `OCMS_MFA_KEY` up with the database. Without it, nobody can set up an
+authenticator app, and enrolled users sign in with a recovery code and set
+their app up again (with the account password, if that was their last code).
+Demo mode turns two-factor authentication off, authenticators enrolled before
+the switch included, because the demo accounts are shared.
+
+### Sign-in
+
+After the password, an account with an authenticator enters its code at
+`/login/mfa`; an account without one, where a second factor is required, sets
+one up at `/login/mfa/setup` and sees its recovery codes once. The session is
+signed in only after that step, so `/admin`, `/account` and module routes treat
+it as anonymous until then. The pending sign-in lasts 10 minutes and ends after
+5 wrong codes; wrong codes also count toward the account lockout. Each code is
+accepted once. Switching `OCMS_REQUIRE_MFA` on signs out sessions that started
+without a second factor.
+
+### Account security page
+
+`/account/security` (user menu and account sidebar) sets up, replaces or turns
+off the authenticator and generates new recovery codes. The first setup asks for
+the password and every later change for a current code, and setting up, replacing or turning it off
+signs out the user's other sessions. Turning it off is not offered where the
+site requires it.
+
+### Lost device
+
+- An administrator resets another user's second factor on `/admin/users/{id}`
+  with **Reset two-factor authentication**, confirmed with their own current
+  password; the user is signed out and, where required, sets up a new
+  authenticator at the next sign-in.
+- An administrator with nobody to reset them runs
+  `ocms mfa-reset [-db ./data/ocms.db] admin@example.com` on the server.
+
+API keys are not affected: they use bearer tokens, not sessions.
+
+### Changes that could hand an account over
+
+The user form asks for the acting administrator's current password for a new
+password or email for any user (the email keys the lockout), giving or taking
+away the admin role, and a second-factor reset. Wrong attempts
+count toward the lockout. A content import that overwrites users never grants
+or removes the admin role. A stolen administrator session therefore cannot set
+a password of its own, reset an account's lockout by changing its email,
+create an administrator it controls, or demote the real ones. Activating the
+DB Manager module asks for the password too, since its raw SQL reaches every
+table; once active its queries need none, so switch it off when done.
 
 ## Session Lifetime
 
@@ -109,9 +168,19 @@ All login-related events are logged to the events system:
 |-------|-------|-------------|
 | Login failed: user not found | Warning | Attempt with non-existent email |
 | Login failed: invalid password | Warning | Wrong password for existing user |
-| Login attempt on locked account | Warning | Attempt during lockout period |
+| Login attempt on locked account | Warning | Attempt during lockout period, at the password step, the code step or authenticator setup during sign-in |
 | Account locked due to failed attempts | Warning | Account just got locked |
-| User logged in | Info | Successful login |
+| Login failed: invalid two-factor code | Warning | Wrong, expired or reused code at `/login/mfa` |
+| Recovery code used to sign in | Warning | Sign-in with a recovery code |
+| Two-factor authentication enabled / disabled | Info / Warning | Changed on the account security page |
+| Two-factor change refused: invalid code / invalid password / no password / account locked | Warning | Wrong current code, or wrong or missing password for the first setup, on the account security page, or any second-factor change tried while the account is locked |
+| User change refused: wrong current password / account locked / no current password | Warning | Acting administrator's password refused on the user form or a second-factor reset (a missing one is not counted) |
+| Module activation refused: … / Module activated with password confirmation | Warning, Error / Info | DB Manager activation refused or allowed by the password check |
+| Theme import refused: … | Warning, Error | Theme import refused by the password check (a missing password is logged as "no password" and not counted) |
+| … refused: password could not be verified | Error | A stored password hash could not be checked at the user form, the first two-factor setup, theme import or module activation (sign-in writes it to the server log only) |
+| Recovery codes regenerated | Info | New recovery codes issued |
+| Two-factor authentication reset by an administrator / from the command line | Warning | Reset on the user page or with `ocms mfa-reset` |
+| User logged in | Info | Successful login; `second_factor` metadata names the method |
 
 View these events at **Admin > Events**.
 
@@ -131,6 +200,7 @@ The login protection middleware uses the client IP resolved by oCMS. Forwarding 
 3. **Use HTTPS**: Always run behind HTTPS in production
 4. **Enable [[hCaptcha]]**: Add bot protection on the login form
 5. **Configure trusted proxies**: Set `OCMS_TRUSTED_PROXIES` for correct IP detection
+6. **Keep two-factor authentication required**: production requires it by default; back up `OCMS_MFA_KEY`
 
 ## Production Deployment Checklist
 
@@ -139,8 +209,9 @@ Before exposing oCMS to the public internet, work through this list:
 1. **Rotate the seed admin password.** `OCMS_DO_SEED=true` provisions `admin@example.com` with the public password `changeme1234`. Log in and change both the email and password on `/admin/users` before anything else. Production startup blocks seeding unless demo mode is explicitly enabled, so the exposure window is limited to initial-setup runs — but the first admin session still has to rotate. Once any administrator account exists, seeding no longer recreates `admin@example.com`, so renaming or replacing it is permanent even if the flag stays on.
 2. Set `OCMS_SESSION_SECRET` to a freshly generated 32-byte value (`openssl rand -base64 32`).
 3. Set `OCMS_ENV=production` so all security defaults apply.
-4. Configure `OCMS_TRUSTED_PROXIES` if running behind a reverse proxy — otherwise client IPs used by rate limiting collapse to a single bucket. In production, startup fails while it is unset unless `OCMS_REQUIRE_TRUSTED_PROXIES=false`. See [[Reverse-Proxy]].
-5. Consider enabling HSTS preload (`OCMS_HSTS_PRELOAD=true`) once every subdomain has a valid TLS certificate; see the HSTS Preload section in [[Reverse-Proxy]].
+4. Set `OCMS_MFA_KEY` to another freshly generated 32-byte value and back it up with the database. Production requires a second factor for every account and refuses to start without the key unless `OCMS_REQUIRE_MFA=false`.
+5. Configure `OCMS_TRUSTED_PROXIES` if running behind a reverse proxy — otherwise client IPs used by rate limiting collapse to a single bucket. In production, startup fails while it is unset unless `OCMS_REQUIRE_TRUSTED_PROXIES=false`. See [[Reverse-Proxy]].
+6. Consider enabling HSTS preload (`OCMS_HSTS_PRELOAD=true`) once every subdomain has a valid TLS certificate; see the HSTS Preload section in [[Reverse-Proxy]].
 
 ## Troubleshooting
 

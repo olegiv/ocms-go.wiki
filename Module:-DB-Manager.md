@@ -88,5 +88,6 @@ FROM pages ORDER BY created_at DESC LIMIT 10;
 - CSRF validation on POST requests
 - Complete query history logging for audit purposes
 - Inactive by default on new installs; enable it from **Admin > Modules** only while it is needed
+- Activating it asks for the administrator's current password (wrong attempts count toward the login lockout); once active, queries need none, so switch it off when done
 - Results are capped at 1,000 rows and each statement is cancelled after 10 seconds
 - Query execution is refused in demo mode (the history stays visible)

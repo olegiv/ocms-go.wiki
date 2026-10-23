@@ -362,6 +362,16 @@ func (m *Module) AllowedEnvs() []string {
 }
 ```
 
+## Password-Confirmed Activation
+
+A module that, once active, can do what no admin form lets a stolen session do
+(DB Manager's raw SQL) implements `PasswordGatedActivation`
+(`ActivationNeedsPassword() bool { return true }`). Switching it on in
+**Admin > Modules** then asks for the administrator's current password.
+Such a module is registered inactive, `Registry.SetActive` refuses to activate
+it, and only `Registry.ActivateConfirmed`, behind the password check, does.
+Switching it off needs no password.
+
 ## Third-Party Hosts (Content-Security-Policy)
 
 The base Content-Security-Policy allows scripts, styles, connections and frames

@@ -37,7 +37,8 @@ If you discover a security issue, please report it responsibly:
 
 - **Password Hashing**: Argon2id with secure parameters
 - **Session Management**: SCS with SQLite persistence, 24-hour lifetime
-- **Session Invalidation on Password Change**: Every password change (admin reset, self-service edit, demo rotation) bumps a per-user `session_version`; the auth middleware compares the value snapshot at login against the live row on every protected request and destroys any session whose snapshot is older. The actor's own change re-snapshots the new value into their session so they stay logged in; sibling devices for the same account drop on their next request.
+- **Session Invalidation on Password Change**: Every password change (admin reset, self-service edit, demo rotation) bumps a per-user `session_version`; the auth middleware compares the value snapshot at login against the live row on every protected request and destroys any session whose snapshot is older. The actor's own change re-snapshots the new value into their session so they stay logged in; sibling devices for the same account drop on their next request. User changes that could hand an account over (a new password or email for anyone, giving or taking away the admin role, a second-factor reset) ask for the acting administrator's current password, and a content import never grants or removes the admin role. Activating the DB Manager module asks for the password too; once active, its raw SQL needs none, so switch it off when done.
+- **Two-Factor Authentication**: Authenticator apps (TOTP) with single-use recovery codes, required for every account in production (`OCMS_REQUIRE_MFA`), secrets sealed under `OCMS_MFA_KEY`. A session is signed in only after the second factor, codes cannot be replayed, adding a second factor outside sign-in needs the password and changing it a current code (and signs out other sessions), `/health` and Sentinel treat a stale session as signed out, and switching the requirement on signs out sessions that started without one. See [[Login Security]].
 - **Role-Based Access Control**: Admin and Editor roles enter administration; Public users have no administration access and can view their own [[Account Dashboard]] at `/account`. Login destinations are documented in [[Login Security]].
 - **Account Privacy**: The account overview is read-only, requires a valid session and recognized role, and returns private/no-store and noindex/nofollow responses. Sharing the admin layout does not grant administrative permissions.
 - **API Key Authentication**: Bearer token with Argon2id hashing and granular permissions
@@ -159,6 +160,7 @@ Subscribe to repository releases to receive security update notifications.
 
 - [ ] Set strong `OCMS_SESSION_SECRET` (32+ bytes from `openssl rand -base64 32`; placeholders and the test-suite secret are refused)
 - [ ] Set `OCMS_ENV=production`
+- [ ] Set `OCMS_MFA_KEY` (32+ bytes, distinct from the session secret) and back it up with the database; production requires two-factor authentication unless `OCMS_REQUIRE_MFA=false`
 - [ ] Configure `OCMS_TRUSTED_PROXIES`
 - [ ] Enable SSL/TLS with valid certificate
 - [ ] Configure `OCMS_EMBED_PROXY_TOKEN` (if embed proxy is used)

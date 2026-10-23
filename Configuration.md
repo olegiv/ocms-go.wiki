@@ -7,6 +7,15 @@ oCMS is configured through environment variables. You can set them directly or u
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `OCMS_SESSION_SECRET` | Server secret that keys CSRF protection; sessions are stored server-side (min 32 bytes; placeholder values from example files are refused, and the public test-suite secret is refused in production) | — |
+| `OCMS_MFA_KEY` | Seals the authenticator secrets of two-factor authentication (min 32 bytes, distinct from `OCMS_SESSION_SECRET`). Required in production unless `OCMS_REQUIRE_MFA=false`; back it up with the database | — |
+
+## Two-Factor Authentication
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `OCMS_REQUIRE_MFA` | Every account must pass a second factor at login; accounts without one set it up at their next sign-in. Needs `OCMS_MFA_KEY`; ignored in demo mode | `true` in production |
+
+See [[Login Security]] for the sign-in flow, recovery codes and resets.
 
 ## Core Settings
 
@@ -108,6 +117,7 @@ Create a `.env` file for production:
 
 ```bash
 OCMS_SESSION_SECRET=<output of: openssl rand -base64 32>
+OCMS_MFA_KEY=<another output of: openssl rand -base64 32>
 OCMS_ENV=production
 OCMS_DO_SEED=false
 OCMS_ACTIVE_THEME=default

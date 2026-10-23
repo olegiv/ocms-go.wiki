@@ -62,7 +62,7 @@ sudo /opt/ocms/setup-site.sh example.com example_com
 
 Arguments: `domain`, `system-user`, `port` (auto-assigned from 8081), `group` (default: `psaserv`). Option: `--path PATH` for a custom instance directory (absolute, under `/var/www/vhosts/<domain>/`, parent directory must exist).
 
-The script creates directories, generates a session secret and an embed proxy token, writes the `.env`, creates the systemd drop-in, registers the site in `/etc/ocms/sites.conf`, and prints the Nginx snippet for Plesk.
+The script creates directories, generates a session secret, an `OCMS_MFA_KEY` (production requires two-factor authentication for every account; back the key up with the database) and an embed proxy token, writes the `.env`, creates the systemd drop-in, registers the site in `/etc/ocms/sites.conf`, and prints the Nginx snippet for Plesk.
 
 The generated `.env` sets `OCMS_ENV=production`, and in production the application refuses to start unless `OCMS_TRUSTED_PROXIES` (`127.0.0.1` for the local nginx) and `OCMS_API_ALLOWED_CIDRS` are set, or the matching `OCMS_REQUIRE_TRUSTED_PROXIES` / `OCMS_REQUIRE_API_ALLOWED_CIDRS` is explicitly `false`. The script does not write them, so add them to the site's `.env` before starting it.
 
@@ -228,6 +228,7 @@ sudo rm -rf /var/www/vhosts/example.com/ocms
 
 - [ ] Changed default admin password
 - [ ] Strong `OCMS_SESSION_SECRET` (32+ bytes)
+- [ ] `OCMS_MFA_KEY` set and backed up with the database
 - [ ] `OCMS_ENV=production`
 - [ ] SSL/TLS enabled
 - [ ] HTTP redirects to HTTPS

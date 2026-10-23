@@ -73,7 +73,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 
 ## Technology Stack
 
-- **Backend**: Go 1.27.2+
+- **Backend**: Go 1.27.3+
 - **Database**: SQLite with [goose](https://github.com/pressly/goose) migrations
 - **SQL**: Type-safe queries with [sqlc](https://sqlc.dev/)
 - **Templates**: [templ](https://templ.guide/) for type-safe HTML

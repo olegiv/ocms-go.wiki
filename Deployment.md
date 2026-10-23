@@ -75,12 +75,13 @@ See [[Configuration]] for the complete environment variables reference.
 
 ```bash
 OCMS_SESSION_SECRET=your-secure-secret-key-at-least-32-bytes
+OCMS_MFA_KEY=your-secure-mfa-key-at-least-32-bytes
 OCMS_ENV=production
 OCMS_TRUSTED_PROXIES=127.0.0.1/32
 OCMS_API_ALLOWED_CIDRS=203.0.113.0/24
 ```
 
-Production startup fails without `OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS` unless `OCMS_REQUIRE_TRUSTED_PROXIES` and `OCMS_REQUIRE_API_ALLOWED_CIDRS` are set to `false`.
+Production startup fails without `OCMS_TRUSTED_PROXIES`, `OCMS_API_ALLOWED_CIDRS` and `OCMS_MFA_KEY` unless `OCMS_REQUIRE_TRUSTED_PROXIES`, `OCMS_REQUIRE_API_ALLOWED_CIDRS` and `OCMS_REQUIRE_MFA` are set to `false`. Back `OCMS_MFA_KEY` up with the database (see [[Login Security]]).
 
 ## Database
 

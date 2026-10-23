@@ -78,6 +78,8 @@ Create a `.env` file for production (see [[Configuration]] for all variables):
 
 ```bash
 OCMS_SESSION_SECRET=your-secure-secret-key-at-least-32-bytes
+# Seals two-factor secrets; production requires a second factor for every account
+OCMS_MFA_KEY=your-secure-mfa-key-at-least-32-bytes
 OCMS_ENV=production
 OCMS_DO_SEED=false
 OCMS_ACTIVE_THEME=default

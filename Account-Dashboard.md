@@ -24,8 +24,10 @@ change whose details are displayed.
 ## Shared Dashboard Layout
 
 The page uses the same header, collapsible sidebar, cards and mobile navigation
-as the [[Admin Interface]]. Its navigation contains **My account**, **Visit
-website** and **Logout**, including when an administrator or editor visits it.
+as the [[Admin Interface]]. Its navigation contains **My account**,
+**Two-factor authentication** (`/account/security`, see [[Login Security]]),
+**Visit website** and **Logout**, including when an administrator or editor
+visits it.
 The sidebar brand and header profile link lead to `/account`; administrative
 settings, content, API documentation and module links are omitted.
 

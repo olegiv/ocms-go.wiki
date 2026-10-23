@@ -24,6 +24,7 @@ When `OCMS_DEMO_MODE=true`, destructive and sensitive operations are blocked:
 | Theme import/deletion | Admin access | **Blocked** |
 | Cache clearing | Full access | **Blocked** |
 | Scheduler management | Full access | **Blocked** |
+| Two-factor authentication (setup, reset) | Full access | **Off** (shared demo accounts) |
 | SQL execution (DB Manager) | Full access | **Blocked** |
 | Data export/import | Full access | **Blocked** |
 | Delete tags/categories | Allowed | **Blocked** |
