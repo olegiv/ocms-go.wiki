@@ -127,7 +127,7 @@ Commands:
 
 Options: `-u USER` (SSH user), `--skip-build`, `--dry-run`.
 
-The script backs up the running binary, `/opt/ocms/bin/ocms`, to `ocms.backup` (a failed backup stops the deploy), uploads the new binary to `/opt/ocms/bin/ocms-linux-amd64`, installs it as `/opt/ocms/bin/ocms` while the instances still run (copying it beside that file and renaming it over, so a failed install stops nothing), then restarts the listed instances. `deploy.sh` below does the same for one instance. All instances share `/opt/ocms/bin/ocms`, so instances not listed keep running the old binary until they restart.
+The script backs up the running binary, `/opt/ocms/bin/ocms`, to `ocms.backup` (a failed backup stops the deploy), uploads the new binary to `/opt/ocms/bin/ocms-linux-amd64`, installs it as `/opt/ocms/bin/ocms` while the instances still run (copying it beside that file and renaming it over, so a failed install stops nothing), then restarts the listed instances and waits for each to report healthy (`ocmsctl health`; `HEALTH_RETRIES` and `HEALTH_INTERVAL` set how long). When one does not, the deploy exits 1 and names it. `deploy.sh` below does the same for one instance. All instances share `/opt/ocms/bin/ocms`, so instances not listed keep running the old binary until they restart.
 
 ### With Custom Content
 
