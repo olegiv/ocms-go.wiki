@@ -8,6 +8,7 @@ oCMS provides a comprehensive content management system for creating and publish
 - **Page Versions** — Track changes with automatic versioning; view and restore previous versions
 - **Scheduled Publishing** — Set a future date/time for automatic publication
 - **Draft/Published States** — Save drafts before publishing; unpublish pages to take them offline
+- **Draft Preview** — Admins and editors see a draft at its URL, marked `noindex`; public users and visitors get 404. The page's title in the admin list and the editor's **Preview** button open it
 - **Featured Images** — Assign featured images from the [[Media Library]] to pages
 - **Custom Slugs** — SEO-friendly URLs with automatic slug generation from page titles
 - **[[Video Embedding]]** — Embed YouTube videos (more providers planned) with responsive rendering and optional titles
