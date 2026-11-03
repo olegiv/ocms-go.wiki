@@ -31,7 +31,7 @@ The admin page includes a live preview that updates as you change settings.
 Check our <a href="/sale">sale page</a> for <strong>50% off</strong>!
 ```
 
-The text is sanitized before rendering (the same bluemonday UGC policy as page HTML): scripts, event-handler attributes and inline `style` attributes are removed. Use the color settings for styling.
+The text is sanitized before rendering (the same bluemonday UGC policy as page HTML): scripts and event-handler attributes are removed, and inline styles are limited to the page editor's value-checked formatting (alignment, colours, fonts and similar). Use the color settings for styling.
 
 The text is rendered as-is for every language; it is not looked up in locale files.
 

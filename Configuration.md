@@ -55,7 +55,7 @@ See [[Caching]] for details on the caching system.
 | `OCMS_HCAPTCHA_DISABLED` | Force-disable hCaptcha regardless of database settings | `false` |
 | `OCMS_TRUSTED_PROXIES` | Trusted reverse-proxy CIDRs/IPs | — |
 | `OCMS_REQUIRE_TRUSTED_PROXIES` | Fail startup in production without trusted proxies | `true` in production |
-| `OCMS_SANITIZE_PAGE_HTML` | Sanitize page HTML before rendering | `true` in production |
+| `OCMS_SANITIZE_PAGE_HTML` | Sanitize page HTML on save and before rendering; keeps the editor's value-checked inline formatting | `true` in production |
 | `OCMS_REQUIRE_SANITIZE_PAGE_HTML` | Fail startup in production if sanitization disabled | `true` in production |
 | `OCMS_BLOCK_SUSPICIOUS_PAGE_HTML` | Reject page writes with suspicious HTML | `true` in production |
 | `OCMS_REQUIRE_BLOCK_SUSPICIOUS_PAGE_HTML` | Fail startup if suspicious markup blocking is disabled or existing pages contain suspicious markers | `true` in production |

@@ -63,7 +63,7 @@ See [[Login Security]] for full details.
 - **CSP Nonce Support**: Per-request nonces across the render pipeline
 - **Frame Ancestors**: CSP `frame-ancestors` directive to prevent clickjacking
 - **Open Redirect Protection**: Validates redirect targets to prevent open redirects
-- **HTML Sanitization**: Configurable page HTML sanitization (`OCMS_SANITIZE_PAGE_HTML`)
+- **HTML Sanitization**: Configurable page HTML sanitization on save and before rendering (`OCMS_SANITIZE_PAGE_HTML`). Inline styles are limited to the formatting the page editor writes (alignment, colours, fonts, indent, image and table layout), each value-checked; all other CSS is removed
 - **Suspicious Markup Blocking**: Detect and reject potentially malicious page content (`OCMS_BLOCK_SUSPICIOUS_PAGE_HTML`)
 
 ## HTTP Security Headers
@@ -132,7 +132,7 @@ See [[Reverse Proxy]] for configuration examples.
 
 ## Content Security
 
-- **Page HTML sanitization**: Sanitize page content before rendering to visitors
+- **Page HTML sanitization**: Sanitize page content on save and before rendering to visitors
 - **Suspicious markup blocking**: Reject page writes with dangerous patterns (script injection, event handlers)
 - **Form captcha requirement**: Require [[hCaptcha]] on public form submissions in production (`OCMS_REQUIRE_FORM_CAPTCHA`)
 
