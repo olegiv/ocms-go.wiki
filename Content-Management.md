@@ -25,7 +25,9 @@ unpublishing, deletion and taxonomy changes appear on the next request.
 
 ## Full-Text Search
 
-Built-in SQLite FTS5 search provides fast content discovery across all published pages. Search indexes page titles, body content and SEO meta fields (title, description, keywords).
+Built-in SQLite FTS5 search provides fast content discovery across all published pages. Search indexes page titles, the text of the page body and SEO meta fields (title, description, keywords). The body is indexed as visitors read it: HTML tags, attribute values and inline styles never match a query or appear in a result excerpt.
+
+Plain SQL triggers record which pages changed, and oCMS indexes them before it answers the next search, so pages written outside oCMS (with the `sqlite3` tool, for example) are found as well. Image alt text and link titles are not part of the indexed text.
 
 ## Content Organization
 
