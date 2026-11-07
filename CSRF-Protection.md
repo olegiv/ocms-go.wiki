@@ -21,18 +21,19 @@ This approach is more reliable than cookie-based CSRF protection because:
 
 ## TrustedOrigins Format
 
-**IMPORTANT**: oCMS lists trusted origins in `host:port` format, not as full URLs. The library treats a scheme-less entry as `https://host:port` and compares it with the request's `Origin` header exactly, so such an entry never trusts a plain-HTTP origin. The list comes from `DefaultCSRFConfig`; there is no environment variable for it.
+Trusted origins match the complete `Origin` header, including the scheme and port. `DefaultCSRFConfig` defines the list.
 
 ```
-# host:port format (matched as https://localhost:8080, https://127.0.0.1:8080)
-localhost:8080
-127.0.0.1:8080
+http://localhost:8080
+http://127.0.0.1:8080
+https://localhost:8080
+https://127.0.0.1:8080
 ```
 
 ### Development vs Production
 
-- **Development** (`OCMS_ENV=development`, the default): `localhost:8080` and `127.0.0.1:8080` are trusted
-- **Production** (`OCMS_ENV=production`): No default trusted origins (same-origin requests only)
+- Explicit development mode (`OCMS_ENV=development`) uses the list above.
+- Staging and production set no trusted cross-origin defaults. The bare binary defaults to production.
 
 ## AJAX Requests
 

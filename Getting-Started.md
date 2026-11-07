@@ -34,7 +34,8 @@ cd my-site
 
 `ocms init` creates `my-site/` with a `.env` (including a freshly generated
 `OCMS_SESSION_SECRET` and `OCMS_MFA_KEY`) plus `data/`, `uploads/`, and
-`custom/` directories.
+`custom/` directories. The generated `.env` explicitly sets
+`OCMS_ENV=development` for local bootstrap.
 `ocms serve` starts the server, reading `./.env` from the current directory.
 Running `ocms` with no command still starts the server, so existing
 systemd/Docker setups are unaffected.
@@ -59,8 +60,9 @@ users can sign in only with recovery codes. Someone who lost both their
 authenticator and recovery codes is reset by an administrator on the user page,
 or with `ocms mfa-reset [-db <path>] <email>`, which reads `./.env` like
 `ocms migrate`.
-Do not set `OCMS_ENV=production` for this seeded bootstrap run. Production
-startup rejects default seeded credentials.
+Keep the generated development setting for this local seeded bootstrap.
+Without an explicit environment, the binary defaults to production and
+rejects default seeded credentials.
 
 Available release archives:
 
@@ -129,6 +131,9 @@ The application will start at `http://localhost:8080`.
 On first run with `OCMS_DO_SEED=true`, the application seeds a default admin user:
 - **Email**: admin@example.com
 - **Password**: changeme1234
+
+Set `OCMS_SEED_ADMIN_PASSWORD` to seed that account with your own password
+instead, for example on a first boot reachable from other hosts.
 
 Change these credentials immediately after first login.
 

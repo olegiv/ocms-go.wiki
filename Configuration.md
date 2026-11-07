@@ -25,14 +25,23 @@ See [[Login Security]] for the sign-in flow, recovery codes and resets.
 | `OCMS_ENV_FILE` | Env file to read instead of `./.env` (site instance mode; `site.mk` sets it to the site's `.env`). The server and `ocms migrate` refuse to start if it is missing, unreadable or does not parse; a `./.env` that does not parse is refused too, a missing one ignored. Variables already in the environment win over the file | `./.env` |
 | `OCMS_SERVER_HOST` | Server host address | `localhost` |
 | `OCMS_SERVER_PORT` | Server port number | `8080` |
-| `OCMS_ENV` | Environment mode (`development`/`production`) | `development` |
+| `OCMS_ENV` | Environment mode: `development`, `staging` or `production`; any other value fails startup. `staging` and `production` both get the production hardening: the secure defaults below, the startup refusals and the secret checks. The example and generated local `.env` files set `development` explicitly | `production` |
 | `OCMS_LOG_LEVEL` | Log level (`debug`/`info`/`warn`/`error`) | `info` |
 | `OCMS_ERROR_LOG_PATH` | Path for a separate error log file (5xx/ERROR+ also go to stdout) | — |
 | `OCMS_CUSTOM_DIR` | Directory for custom themes (custom modules are compiled into the binary and do not use it) | `./custom` |
 | `OCMS_ACTIVE_THEME` | Active theme (overrides DB/admin setting) | `default` |
 | `OCMS_SITE_URL` | Full site URL written into site config on startup (overrides DB/admin setting). RSS/Atom feeds, the sitemap and agent-discovery documents answer 503 until it is set. Scheme and host only, e.g. `https://example.com` — a path, query, fragment, credentials or an out-of-range port fails startup, because routes are served from the root | - |
+| `OCMS_OAUTH_ENABLED` | Enable the MCP OAuth server; requires canonical OCMS_SITE_URL (HTTPS outside development loopback) | `false` |
+| `OCMS_OAUTH_CIMD_ALLOWED_HOSTS` | Exact HTTPS client metadata host allowlist: bare lowercase hostnames, comma or space separated; unset uses the default, set empty allows no live discovery (pre-registered clients and DCR only) | `claude.ai,chatgpt.com` |
+| `OCMS_OAUTH_ALLOW_DCR` | Allow bounded public-client dynamic registration | `false` |
+| `OCMS_OAUTH_ACCESS_TTL` | OAuth access lifetime in seconds (60–86400) | `3600` |
+| `OCMS_OAUTH_REFRESH_TTL_DAYS` | Absolute rotating refresh-family lifetime (1–90 days) | `30` |
+| `OCMS_AI_DISABLED` | Disable draft authoring while retaining normal reads | `false` |
+| `OCMS_PREVIEW_LINK_TTL_HOURS` | Explicit preview-share lifetime in hours, bounded to 1–24 and credential expiry | `24` |
 | `OCMS_UPLOADS_DIR` | Directory for uploaded media files | `./uploads` |
 | `OCMS_DO_SEED` | Seed database with default admin and config | `false` |
+| `OCMS_SEED_ADMIN_PASSWORD` | Password for the admin `OCMS_DO_SEED` creates instead of the documented default (min 12 characters) | - |
+| `OCMS_REQUIRE_SEED_ADMIN_PASSWORD` | Refuse to seed without `OCMS_SEED_ADMIN_PASSWORD` (the Fly staging bootstrap sets it) | `false` |
 | `OCMS_DEMO_MODE` | Enable demo content seeding (users, pages, media) | `false` |
 
 ## Caching
@@ -113,11 +122,12 @@ See [[GeoIP]] for setup instructions.
 
 ## Production Configuration Example
 
-Create a `.env` file for production:
+Create a production `.env` file. Run `openssl rand -base64 32` separately
+for each key and replace both placeholders.
 
-```bash
-OCMS_SESSION_SECRET=<output of: openssl rand -base64 32>
-OCMS_MFA_KEY=<another output of: openssl rand -base64 32>
+```dotenv
+OCMS_SESSION_SECRET=replace-with-generated-session-secret
+OCMS_MFA_KEY=replace-with-generated-mfa-key
 OCMS_ENV=production
 OCMS_DO_SEED=false
 OCMS_ACTIVE_THEME=default
@@ -139,3 +149,11 @@ OCMS_HCAPTCHA_SECRET_KEY=your-secret-key
 # Optional: Redis caching
 OCMS_REDIS_URL=redis://redis:6379/0
 ```
+
+## MCP maintenance
+
+The R1.7 OAuth retention job has a fixed bounded policy, not additional
+environment variables. Configure its schedule in the scheduler interface;
+see [Connected apps](Connected-Apps). The temporary R1.1 scratch tools and
+`OCMS_MCP_SPIKE_TOOLS` flag were removed in R1.5. Current staging and release
+limits are in [R1.7 acceptance](R1.7-Release-Acceptance).

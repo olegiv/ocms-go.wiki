@@ -54,3 +54,22 @@ Export pages to JSON or ZIP format for backup or migration. Import content from 
 ## Webhooks
 
 Content events (create, update, delete, publish) can trigger webhooks for integration with external systems. See [[Webhooks]].
+
+## Atomic Saves and Revisions
+
+The R1.2 development branch adds editor conflict handling, complete revision history,
+per-revision provenance and explicit AI-edit consent. REST callers must send
+`base_revision` for AI-editable pages. See [[Page-Writes]] for the contract, writer
+inventory and local verification limits. MCP page-writing tools arrive in R1.5.
+
+## Draft contract (R1.3 development)
+
+The AI draft engine validates separate create/update inputs, resolves existing
+media, converts Markdown to safe HTML and applies explicit link policy. Metadata
+updates preserve stored rich HTML. See [[Draft-Contract]] for limits, localized
+issues and verification. MCP page-authoring tools remain R1.5.
+
+
+## Editorial guidance and authoring context
+
+Administrators manage style guides and article presets at `/admin/editorial`. R1.4 supplies connected agents with bounded, visibility-checked reference snapshots and existing taxonomy/media through read-only tools, prompts and resources. See [Authoring context](Authoring-Context). CMS draft creation remains R1.5.

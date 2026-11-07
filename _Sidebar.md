@@ -9,6 +9,10 @@
 
 **Core Features**
 - [[Content Management]]
+- [Authoring Context](Authoring-Context)
+- [Draft Authoring](Draft-Authoring)
+- [Desktop Authoring](Desktop-Authoring)
+- [Editorial Review](Editorial-Review)
 - [[Media Library]]
 - [[Taxonomy]]
 - [[Menu Builder]]
@@ -22,6 +26,7 @@
 **Administration**
 - [[Admin Interface]]
 - [[Account Dashboard]]
+- [Connected Apps](Connected-Apps)
 - [[Import-Export]]
 - [[Caching]]
 - [[Scheduler]]
@@ -56,11 +61,15 @@
 - [[Module: Privacy]]
 - [[Module: Embed]]
 - [[Module: MCP Server]]
+- [[MCP OAuth]]
 
 **Deployment**
 - [[Deployment]]
 - [[Reverse Proxy]]
 - [[Deploy: Fly.io]]
+- [MCP Staging on Fly.io](MCP-Staging-Fly)
+- [R1.7 Release Acceptance](R1.7-Release-Acceptance)
+- [R1 Release Decisions](R1-Release-Decisions)
 - [[Deploy: Ubuntu Plesk]]
 
 ---

@@ -100,6 +100,19 @@ working.
 Existing pages already stored at a reserved slug stay editable while the slug
 is unchanged.
 
+No slug or alias may start with `preview` or have it as the second segment
+after a language-code-shaped first one (`preview/x`, `ru/preview`,
+`docs/preview/guide`); deeper occurrences such as `blog/preview/x` or
+`a/b/preview/c` are ordinary paths. The preview middleware recognizes `/preview/...` and
+`/<language-code-shaped segment>/preview/...` before the active languages are
+known, so such a page would be served as a preview. The admin form refuses
+them as slugs and aliases; the REST API, draft authoring and content import
+refuse a `preview` slug; the Migrator suffixes a `preview` slug and skips an
+alias with the segment (the Drupal source reports a notice; other sources
+report the refusal). Names that merely
+contain the word (`previews`, `preview-notes`) are fine. See
+[Editorial review](Editorial-Review#session-previews).
+
 ### Language Detection
 
 The language is determined in this order:
@@ -149,6 +162,12 @@ For RTL languages (Arabic, Hebrew, etc.):
    when more than one active language has admin translations
 2. Choose your preferred language
 3. The admin interface reloads in the selected language
+
+On the login page, the language selector saves the choice for up to 24 hours
+in the `ocms_admin_lang` preference cookie without creating an anonymous
+session. Signing in carries the choice into the session. Subsequent account
+and admin language changes update that session. The public site's content
+language uses its own `ocms_lang` cookie.
 
 ### Supported Admin Languages
 

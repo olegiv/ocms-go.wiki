@@ -16,7 +16,7 @@ Create API keys in the admin panel under **Admin > API Keys**.
 
 ### API Key Features
 
-- **Fine-grained permissions** — `pages:write`, `media:write` and `taxonomy:write` gate writes; `pages:read` exposes unpublished pages; `mcp:access` opens the MCP endpoint (`media:read` and `taxonomy:read` can be granted but change nothing: media, tags and categories are public)
+- **Fine-grained permissions** — `pages:write`, `media:write` and `taxonomy:write` gate writes, and the key's owner must still be an editor or admin (a demoted owner gets 403, a deleted one 401); `pages:read` exposes unpublished pages; `mcp:access` opens the MCP endpoint (`media:read` and `taxonomy:read` can be granted but change nothing: media, tags and categories are public)
 - **Per-key write rate limiting** — Token bucket algorithm
 - **CIDR restrictions** — Restrict keys to specific IP ranges
 - **Expiration** — Set expiry dates on keys

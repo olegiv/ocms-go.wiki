@@ -160,6 +160,17 @@ table; once active its queries need none, so switch it off when done.
 
 Sessions are stored server-side; the session row holds the data and the cookie only carries its token. A session ends after **24 hours** regardless of activity, and after **2 hours** without any request; each request renews the idle window. This applies to every session, admin and public alike.
 
+## MCP OAuth
+
+Optional [[MCP OAuth]] is bound to the account's credential/session version,
+so password and second-factor resets also invalidate its grants. Authorization
+requires a fresh complete password/MFA sign-in after the request starts; an
+already verified session cannot approve a new connection. Consent is
+session-bound, single-use and expires after ten minutes. Revoke a connection
+in **Account → Connected apps** (`/account/connected-apps`). The next MCP
+call fails, including on an existing client connection. Current account role/deletion
+checks also apply to OAuth tokens and MCP API-key owners.
+
 ## Event Logging
 
 All login-related events are logged to the events system:

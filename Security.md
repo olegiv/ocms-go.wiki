@@ -85,6 +85,11 @@ The following headers are set on all responses:
 - CSP `report-uri /csp-report`: browsers send violation reports there, and
   they are logged with bounded fields and a per-IP rate limit
 
+Staging and production use a per-response nonce in `script-src` and omit
+`'unsafe-eval'`. Bundled themes use the CSP-compatible Alpine build. Custom
+themes must use CSP-compatible expressions and matching script integrity
+hashes.
+
 The headers are set before any middleware that can answer on its own, so bans,
 timeouts and redirects carry them too.
 
