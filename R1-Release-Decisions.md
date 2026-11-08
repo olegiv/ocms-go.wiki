@@ -1,6 +1,6 @@
 # R1 release decisions
 
-Updated 2026-11-07. The OpenPGP disposition below is owner-approved for the
+Updated 2026-11-08. The OpenPGP disposition below is owner-approved for the
 reviewed build, with the staging-target recheck recorded below; other
 decisions retain their stated status. This record does not authorize
 commit, push, deployment or publication. The
@@ -8,12 +8,15 @@ commit, push, deployment or publication. The
 
 ## Latest staging verification
 
-`9799b3e6` is the latest verified deployment on `ocms-mcp-staging`
-(2026-11-07). The [November 7 staging rollout](R1.7-Release-Acceptance#staging-rollout--2026-11-07) covers readiness, proxy
-trust, OAuth, MFA, CSP and language switching.
+`b58b7b51` is the latest verified deployment on `ocms-mcp-staging`
+(2026-11-08). The [staging rollout](R1.7-Release-Acceptance#staging-rollout-of-b58b7b51)
+covers readiness, proxy trust, OAuth/MFA, CSP, language switching and
+preview-link issuance and revocation. The
+[November 7 rollout](R1.7-Release-Acceptance#staging-rollout--2026-11-07)
+records the earlier checks on `9799b3e6`.
 
-On `6c611040` (2026-11-05), an ordinary status-only editor save preserved the source
-HTML byte for byte and kept both translations Current. See the
+On `6c611040` (2026-11-05), an ordinary status-only editor save preserved
+the source HTML byte for byte and kept both translations Current. See the
 [editor rollout](R1.7-Release-Acceptance#editor-preservation-staging-verification--2026-11-05).
 Dedicated Editor login and translation review passed on the earlier
 `be0e9cc3` build. Following explicit owner approval and manual
@@ -22,9 +25,8 @@ all Published, with both translations Current. The
 [publication record](R1.7-Release-Acceptance#human-staging-publication-and-final-demo--2026-11-05)
 includes the English restore workaround and public readbacks. The earlier
 [rollout record](R1.7-Release-Acceptance#staging-translation-review-verification-on-be0e9cc3--2026-11-04)
-includes exact image, preservation and cleanup evidence. This focused
-rollout did not repeat client reconnect, dependency, sharing or proxy-error
-checks; earlier results keep their tested builds.
+includes exact image, preservation and cleanup evidence. Client reconnect,
+dependency and sharing results remain tied to their tested builds.
 
 On the preceding `ba044434` build, fresh Claude web and ChatGPT web
 OAuth/MFA reconnect, draft replay/conflict, share-policy and

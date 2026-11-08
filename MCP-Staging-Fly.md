@@ -6,9 +6,12 @@ deploy when **you** run them. Preparing this guide does not execute them.
 The existing `ocms-demo`, `fly.toml`, demo deployment script and Leon are
 outside this procedure.
 
-The latest verified runtime is `9799b3e6`, deployed 2026-11-07. The
-[November 7 staging rollout](R1.7-Release-Acceptance#staging-rollout--2026-11-07) records the checks on that build. The
-earlier
+The latest verified runtime is `b58b7b51`, deployed 2026-11-08. The
+[staging rollout](R1.7-Release-Acceptance#staging-rollout-of-b58b7b51)
+records the exact image, recovery snapshot, health, proxy, OAuth/MFA, CSP,
+language and preview-link checks. The earlier
+[November 7 rollout](R1.7-Release-Acceptance#staging-rollout--2026-11-07)
+records the checks on `9799b3e6`. The
 [editor rollout](R1.7-Release-Acceptance#editor-preservation-staging-verification--2026-11-05)
 records the image, recovery snapshot and passing status-only save. The
 earlier
