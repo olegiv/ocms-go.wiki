@@ -34,6 +34,7 @@ See [[Login Security]] for the sign-in flow, recovery codes and resets.
 | `OCMS_OAUTH_ENABLED` | Enable the MCP OAuth server; requires canonical OCMS_SITE_URL (HTTPS outside development loopback) | `false` |
 | `OCMS_OAUTH_CIMD_ALLOWED_HOSTS` | Exact HTTPS client metadata host allowlist: bare lowercase hostnames, comma or space separated; unset uses the default, set empty allows no live discovery (pre-registered clients and DCR only) | `claude.ai,chatgpt.com` |
 | `OCMS_OAUTH_ALLOW_DCR` | Allow bounded public-client dynamic registration | `false` |
+| `OCMS_OAUTH_DCR_INITIAL_ACCESS_TOKEN` | Require a separate Bearer token for new dynamic client registrations. Generate it with `openssl rand -hex 32`. See [protected dynamic registration](MCP-OAuth#protected-dynamic-registration). | Empty |
 | `OCMS_OAUTH_ACCESS_TTL` | OAuth access lifetime in seconds (60–86400) | `3600` |
 | `OCMS_OAUTH_REFRESH_TTL_DAYS` | Absolute rotating refresh-family lifetime (1–90 days) | `30` |
 | `OCMS_AI_DISABLED` | Disable draft authoring while retaining normal reads | `false` |
