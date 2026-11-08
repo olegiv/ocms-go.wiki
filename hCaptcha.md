@@ -37,6 +37,10 @@ OCMS_HCAPTCHA_SECRET_KEY=your-secret-key
 
 Environment variables take precedence over database settings for the keys.
 
+For a local trial, set `OCMS_ENV=development` explicitly before starting the
+binary. For a public deployment, set the hCaptcha keys in the production
+configuration. See [[Getting Started]] for the upgrade checklist.
+
 ## Configuration Options
 
 | Setting | Options | Description |

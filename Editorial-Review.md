@@ -51,12 +51,15 @@ revisions and rechecks the source relationship and editor role in one
 transaction. A changed source or translation, an unavailable source, or a
 published/scheduled target refuses the review; reload and compare again.
 
-A successful review creates a new translation revision with the current
-source fingerprint and records the reviewer, time and reviewed revisions.
-It changes no article text, metadata, taxonomy, AI access, publication state,
-source or sibling revision. The new revision carries forward validation
-evidence and agent-reported claims. Claim acknowledgments stay with the
-revision where they were recorded.
+A new review creates a translation revision that records the reviewer, time
+and reviewed revisions. It saves the current source fingerprint and sets the
+translation status to Current. A repeat by the latest reviewer for the same
+source revision and unchanged translation keeps the existing revision. A
+different editor's review creates its own revision. The review changes no
+article text, metadata, taxonomy, AI access, publication state, source or
+sibling revision. A new revision carries forward validation evidence and
+agent-reported claims. Claim acknowledgments stay with the revision where
+they were recorded.
 Ordinary draft updates retain the reviewed basis. A subsequent source
 text/SEO change makes the translation stale again. This action is available
 through the normal editor session and CSRF protection; MCP cannot approve
@@ -182,8 +185,10 @@ Run the normal startup migration before accepting requests, and do not run
 an old URL-issuing binary concurrently against the upgraded database.
 
 The default lifetime is 24 hours, bounded by the issuing credential's expiry.
-Set `OCMS_PREVIEW_LINK_TTL_HOURS` to 1–24 to shorten it. Limits are ten active
-links and sixty issuances per user per rolling hour. The editor returns 429
+Set `OCMS_PREVIEW_LINK_TTL_HOURS` to 1–24 to shorten it. Each editor has
+separate limits for human and agent links. Each group allows ten active links
+and sixty issuances per rolling hour. API keys and OAuth grants share the
+editor's agent limit. The editor returns 429
 with a separate reason for each limit. The active limit requires revoking a
 link or waiting for one to expire. The hourly limit includes revoked links
 and returns a `Retry-After` delay; revocation cannot clear it. If both apply,
@@ -201,7 +206,10 @@ Each read rechecks current account/role, owner, AI opt-in, draft/schedule and
 issuing key/grant state. Explicit revocation, publication, scheduling, deletion,
 owner change, disabling page AI access, role loss, credential revocation and
 session-version rotation invalidate links. Durable invalidation prevents those
-links reappearing when a setting is reversed. Missing, expired, malformed or
+links reappearing when a setting is reversed. Existing agent links also stop
+redeeming while the MCP module, draft tools or agent sharing are disabled, or
+while `OCMS_AI_DISABLED=true`. Those switches leave human-issued links usable.
+Missing, expired, malformed or
 revoked links all return 404 on redemption; a server-side fault returns 503, so
 a valid link never looks expired. The fixed GET landing itself has
 no credential or draft content. A link never grants editor or MCP permissions.
@@ -257,7 +265,8 @@ non-credential content because browser header injection was unsupported.
 Browser network traces provide the direct evidence that the new transport
 keeps credentials out of request targets. Both disposable links are revoked;
 content, review data and existing OAuth grants were preserved. See the
-rollout record in the core repository (`.claude/docs/PHASE5.md`)
+[staging rollout guide](MCP-Staging-Fly) and the
+[R1.7 acceptance record](R1.7-Release-Acceptance)
 for build identity, direct checks and remaining R1.7 coverage.
 
 Local browser checks additionally covered 24 requests through a simulated

@@ -64,8 +64,9 @@ authenticator and recovery codes is reset by an administrator on the user page,
 or with `ocms mfa-reset [-db <path>] <email>`, which reads `./.env` like
 `ocms migrate`.
 Keep the generated development setting for this local seeded bootstrap.
-Without an explicit environment, the binary defaults to production and
-rejects default seeded credentials.
+For an older local scaffold, set `OCMS_ENV=development` explicitly before
+bootstrapping. Without an explicit environment, the binary defaults to
+production and rejects default seeded credentials.
 
 Available release archives:
 
@@ -113,9 +114,10 @@ Available release archives:
 
 ## Upgrading sites with no `OCMS_ENV`
 
-Set `OCMS_ENV` explicitly before upgrading. Keep `development` for local-only
-sites. For a public site, select `production` after checking its database and
-configuration on an isolated copy.
+Set `OCMS_ENV` explicitly before upgrading. An unset or empty value selects
+production. Keep `development` for local-only sites. For a public site,
+select `production` after checking its database and configuration on an
+isolated copy.
 
 - **Page HTML.** The startup audit rejects suspicious markup in stored pages,
   including drafts. Remove or replace flagged markup such as legacy iframes
@@ -125,14 +127,24 @@ configuration on an isolated copy.
   saved result.
 - **Public forms.** By default, production startup requires an active CAPTCHA
   verifier even with zero public forms. Each active public form needs a CAPTCHA
-  field.
+  field. With the production requirement enabled, missing verification or
+  fields cause startup to refuse.
 - **API keys.** Replace keys with no expiry or a lifetime above the default
-  production limit of 90 days, measured from creation to expiry. Verify each
-  replacement's source CIDRs and the global API allowlist.
+  production limit of 90 days, measured from creation to expiry. Those keys
+  fail authentication. Every key needs at least one per-key source CIDR.
+  Check all active keys and the global API allowlist.
+- **Sign-in and MFA.** Set up HTTPS before switching. The session cookie
+  changes to Secure `__Host-session`, which ends existing sessions and
+  requires HTTPS for sign-in. Production enables HSTS. Every account must
+  pass MFA at sign-in, and accounts without MFA are prompted to enroll.
+- **Outbound integrations.** Startup refuses non-HTTPS URLs for active
+  webhooks, scheduled HTTP tasks and embed providers. Set
+  `OCMS_WEBHOOK_FORM_DATA_MODE` to `redacted` or `none`. Production
+  refuses `full` at startup.
 - **Production prerequisites.** Supply a strong session secret and MFA key.
   Configure `OCMS_TRUSTED_PROXIES`, `OCMS_API_ALLOWED_CIDRS` and the allowlists
-  required by enabled integrations. Disable seeding and rotate default admin
-  credentials.
+  required by enabled integrations such as webhooks, embeds and migration.
+  Disable seeding and rotate default admin credentials.
 - **Custom themes.** Staging and production CSP omit `'unsafe-eval'`. Use
   CSP-compatible Alpine expressions and update any pinned integrity hash.
   See [Alpine CSP build](Theme-System#alpine-csp-build).

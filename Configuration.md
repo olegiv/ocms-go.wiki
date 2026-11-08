@@ -25,7 +25,7 @@ See [[Login Security]] for the sign-in flow, recovery codes and resets.
 | `OCMS_ENV_FILE` | Env file to read instead of `./.env` (site instance mode; `site.mk` sets it to the site's `.env`). The server and `ocms migrate` refuse to start if it is missing, unreadable or does not parse; a `./.env` that does not parse is refused too, a missing one ignored. Variables already in the environment win over the file | `./.env` |
 | `OCMS_SERVER_HOST` | Server host address | `localhost` |
 | `OCMS_SERVER_PORT` | Server port number | `8080` |
-| `OCMS_ENV` | Environment mode: `development`, `staging` or `production`; any other value fails startup. `staging` and `production` both get the production hardening: the secure defaults below, the startup refusals and the secret checks. The example and generated local `.env` files set `development` explicitly | `production` |
+| `OCMS_ENV` | Environment mode: `development`, `staging` or `production`; any other value fails startup. An unset or empty value selects production. Staging and production apply the secure defaults, startup refusals and secret checks below. The example and generated local `.env` files set `development` explicitly | `production` |
 | `OCMS_LOG_LEVEL` | Log level (`debug`/`info`/`warn`/`error`) | `info` |
 | `OCMS_ERROR_LOG_PATH` | Path for a separate error log file (5xx/ERROR+ also go to stdout) | — |
 | `OCMS_CUSTOM_DIR` | Directory for custom themes (custom modules are compiled into the binary and do not use it) | `./custom` |

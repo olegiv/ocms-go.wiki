@@ -189,10 +189,11 @@ message and changes nothing; repeating a revoke of your own, already revoked
 connection is a harmless success, and a storage failure is a logged 500. See
 [connected apps](Connected-Apps).
 
-A dynamically registered client is valid for one day until a consent creates a
-grant for it, then for 90 days from that consent. That covers the longest
-refresh family (`OCMS_OAUTH_REFRESH_TTL_DAYS` is at most 90, `MaxRefreshTTL`), so
-a used client never lapses before its grants.
+A dynamically registered client expires after one day unless it redeems an
+authorization code. A provisional client without a grant can also be
+reclaimed at capacity. Successful code redemption extends registration to at
+least 90 days from consent. That covers the longest refresh family
+(`OCMS_OAUTH_REFRESH_TTL_DAYS` is at most 90 days).
 
 ## Client metadata and registration
 
@@ -213,29 +214,37 @@ Public registrations cannot consume CIMD admission capacity. Unused expired
 clients can be removed when a source's cap is reached; existing rows can still
 refresh at capacity.
 
-DCR permits at most 20 successful new registrations per rolling hour per client
-IP. The address uses the configured trusted-proxy rules; changing a source port
-or sending forwarding headers from an untrusted peer does not create a new
-quota. Clients sharing a public IP share this budget. A refusal returns JSON
-HTTP 429 (`rate_limit_exceeded`) with `Retry-After` in seconds, rounded up until
-the oldest counted registration expires. Invalid metadata and failed storage
-writes consume no quota. CIMD, pinned clients and existing OAuth connections
-remain independent of this registration budget.
+DCR permits at most 20 successful new registrations per rolling hour per
+IPv4 address or IPv6 /64. All IPv6 /64s in the same /48 share a limit of 100 per
+rolling hour. The issuer database allows up to 2,000 per rolling ten minutes.
+Source addresses follow the trusted-proxy rules. The budgets survive restarts
+and count successful admissions after the client row is reclaimed. Invalid
+metadata and failed writes consume no quota. A rate-limit refusal returns
+HTTP 429 (`rate_limit_exceeded`). `Retry-After` gives the longest delay among
+the exhausted budgets, rounded up to the next second.
 
-The budget is held in memory per service instance and resets on restart;
-instances do not share it. It retains at most 1,000 active source addresses,
-without evicting live counters. If that limit is reached, new sources receive
-429 until a source's last counted registration expires. This reduces exhaustion
-by one anonymous IP; distributed callers and repeated restarts can still fill
-the separate 1,000-client registry. Keep DCR disabled when it is not needed.
+At the 1,000-slot DCR cap, a source can reclaim the oldest provisional client
+from the source holding the most provisional clients, if it holds more than
+the requester. A source's last provisional client normally has a ten-minute
+grace period. A requester with no successful registration in the past hour
+can reclaim that unused client after one minute. An authorization flow stays
+eligible for reclamation until consent creates a grant. The grant protects
+its outstanding code until retention removes it. Existing client expiry
+dates are preserved on upgrade. If no row is eligible, registration returns
+HTTP 503 (`temporarily_unavailable`).
+
+CIMD, pinned clients and existing OAuth connections have separate admission.
+Refusal warnings include the registry source and reason, limited to one per
+reason per minute per service. Repeated `source=dcr reason=global_limit`
+warnings indicate registration pressure from independent networks that can
+still exhaust the issuer-wide budget. CIMD and pinned-client capacity
+refusals use `source=cimd reason=registry_full`.
 
 The default hosts cover the planned Claude and ChatGPT CIMD clients. This is
 an allowlist, not proof of account compatibility. Add another exact hostname
 only for a client you intend to support. DCR is a separate opt-in fallback for
-public clients; it creates a random client ID and no secret. A registration is
-valid for one day; creating a grant for the client (consent) extends it to
-ninety days from that consent, so a client that is never used lapses, is
-reclaimed at once when the registry is full and is deleted by retention.
+public clients. It creates a random client ID and no secret. Keep DCR disabled
+when it is not needed.
 DCR accepts only code/refresh grant metadata. CIMD documents
 must advertise authorization code support when `grant_types` is present;
 additional advertised grant types do not enable those flows in oCMS. Both

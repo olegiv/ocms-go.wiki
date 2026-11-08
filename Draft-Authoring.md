@@ -28,12 +28,16 @@ expiry, global/per-key CIDR, lifetime and anomaly policies. Current account,
 role, module/toggle, credential/scopes and source policy are checked again in
 the write transaction. A changed link/read policy makes a new write retryable
 with its original request ID. Storage faults while checking module state,
-draft settings, credentials or API-key source policy also return
-`write_retryable`, with a server-side diagnostic. This applies to initial
-authorization and transaction-time rechecks. These checks still refuse a
-disabled module or draft toggle; only a credential that is gone, no longer the
-caller's or refused by policy is the 401 "Credential unavailable", so an
-agent never drops a working key over a database hiccup.
+draft settings, the account or its editor role, credentials or API-key source
+policy return `write_retryable` and produce a server-side diagnostic. This
+applies to initial authorization and transaction-time rechecks, including
+draft replays and preview issuance. For `write_retryable`, wait at least
+`retry_after_seconds` before each retry and keep the same `request_id` when
+the call takes one. Stop after two retries and report a persistent failure
+to the editor or administrator. A missing account, removed editor role,
+disabled module or disabled draft toggle still denies access. A credential
+that is gone, belongs to another caller or is refused by policy returns
+401 "Credential unavailable".
 Likewise the HTTP layer answers a failed lookup of an API key's owner with a
 500 instead of a 401. Credentials and consent never come from draft
 input. Turning a feature on does not expand an app's granted scopes.
@@ -98,6 +102,10 @@ a link or wait for expiry. Both have `retryable=false`.
 revoked links, and has `retryable=true` with `retry_after_seconds`.
 Revoking links cannot clear that hourly cap. A retry still rechecks all
 eligibility and quota rules; another issuance can consume the available slot.
+Storage faults while checking sharing policy or reserving the SQLite writer,
+including SQLite lock contention, return `write_retryable` and produce a
+server-side diagnostic. A failed issuance creates no link and consumes no
+quota. An explicit `share_links_disabled` refusal stays non-retryable.
 
 Updates require the last-read `base_revision`. Omission preserves fields;
 arrays replace collections and empty arrays clear them. Explicit null clears
@@ -123,9 +131,9 @@ Fresh authorization and retained-request lookup precede current validation
 and CAS. The write transaction repeats both checks and prepares the receipt
 before committing. A lost committed response replays its original receipt
 even after the page or mutable defaults changed. Different input under the
-same ID returns `idempotency_key_reused`. If a credential lookup is temporarily
-unavailable, `write_retryable` tells the caller to retry with the same
-`request_id`.
+same ID returns `idempotency_key_reused`. A storage fault while reading
+the committed receipt returns `write_retryable`. Retry with the same
+`request_id` to recover the original receipt without creating a second draft.
 
 The original non-secret receipt is retained for seven days, then compacted to
 a permanent tombstone; deletion also preserves a tombstone. `request_expired`
@@ -215,10 +223,11 @@ claiming it was refreshed. Legacy/unlinked basis is `not_tracked`. Hidden
 sources/siblings return no unreadable page IDs, revisions, titles or bodies.
 
 An editor can explicitly review an existing translated draft against the
-current source with **Mark translation reviewed**. That action creates a
-revision with a fresh source basis and the reviewer identity, preserving
-earlier history. It checks both displayed revisions and never changes text
-or publishes. The action was deployed and verified on `be0e9cc3`:
+current source with **Mark translation reviewed**. A new review records a
+revision with the fresh source basis and reviewer identity. A repeat by the
+latest reviewer for the same source revision and unchanged translation keeps
+the existing revision. The action checks both displayed revisions and never
+changes text or publishes. The original action was verified on `be0e9cc3`:
 RU 43/6 and DE 44/5 became Current against EN 27/7 without text changes.
 The owner later published that component; final revisions are 9/7/6,
 with both translations Current. Ordinary MCP updates continue to retain

@@ -33,7 +33,7 @@ https://127.0.0.1:8080
 ### Development vs Production
 
 - Explicit development mode (`OCMS_ENV=development`) uses the list above.
-- Staging and production set no trusted cross-origin defaults. The bare binary defaults to production.
+- Staging and production set no trusted cross-origin defaults. An unset or empty `OCMS_ENV` selects production.
 
 ## AJAX Requests
 

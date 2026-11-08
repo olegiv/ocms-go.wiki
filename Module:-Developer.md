@@ -4,7 +4,7 @@ The Developer module is a development tool for generating random test data. It c
 
 ## Overview
 
-This module is intended for **development and testing purposes only**. It helps developers quickly populate the CMS with realistic content to test themes, APIs, and frontend rendering.
+This module requires explicit `OCMS_ENV=development`. Staging and production, including an unset environment, refuse to initialize it. It helps developers quickly populate the CMS with realistic content to test themes, APIs, and frontend rendering.
 
 ### Features
 
