@@ -6,6 +6,7 @@ This guide covers deploying oCMS to Fly.io, including demo mode for public demos
 
 1. [Fly.io CLI](https://fly.io/docs/hands-on/install-flyctl/) installed
 2. Fly.io account (free tier is sufficient)
+3. Git checkout and Docker with support for Linux AMD64 builds
 
 ## Quick Start
 
@@ -23,12 +24,13 @@ fly volumes create ocms_data --size 1 --region fra
 fly secrets set OCMS_SESSION_SECRET="$(openssl rand -base64 32)" --app ocms-demo
 
 # Deploy
-fly deploy
+./.fly/scripts/deploy.sh
 ```
 
-Fly deploys with the project Dockerfile. The image build generates
-`web/static/dist` from source, so committed dist files and GitHub release
-archives are not required.
+The script builds from committed `HEAD` and uses the Fly configuration from
+that same commit. Commit the intended source and `fly.toml` before running
+it. The project Dockerfile generates `web/static/dist` from the committed
+source. Ignored site modules in the working checkout stay out of the image.
 
 ## Configuration
 
@@ -133,7 +135,7 @@ fly ssh console
 Build and run locally without Fly.io:
 
 ```bash
-docker build -t ocms-demo .
+git archive HEAD | docker build -t ocms-demo -
 # --stop-timeout 60 lets the app drain requests (up to 30 seconds) and shut down on docker stop
 # The image defaults to OCMS_ENV=production, which refuses to start without
 # OCMS_TRUSTED_PROXIES and OCMS_API_ALLOWED_CIDRS; use development for a local try-out

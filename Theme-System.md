@@ -329,6 +329,9 @@ validation error; it matches whole options, so `Post` is not checked by `Postcar
 ```
 
 `contains` matches substrings of the joined value and checks such boxes wrongly.
+When oCMS loads a custom HTML theme, it logs the theme and template location
+if a form template or one of its partials emits a `checked` attribute from a
+`contains` condition. Replace that condition with `checkedOption`.
 
 ## Translations
 
@@ -382,6 +385,16 @@ Static files live in `static/` and are served at `/themes/{name}/static/`:
 ```
 
 Note: Alpine.js and htmx are already loaded by oCMS — no need to include them.
+
+### Alpine CSP build
+
+The bundled `/static/dist/js/alpine.min.js` uses the Alpine CSP build in
+every environment. If your layout pins the asset's integrity hash, copy the
+current script tag from the starter theme's `templates/layouts/base.html`.
+Register components with `Alpine.data()` on `alpine:init` in a theme script.
+Call those component methods from Alpine attributes and put inline function
+bodies, arrow functions and browser-global access inside the methods.
+[Alpine CSP documentation](https://alpinejs.dev/advanced/csp)
 
 ### Cache busting
 

@@ -23,7 +23,9 @@ access on `9799b3e6`.
   ([`modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk)
   v1.8.0). It speaks protocol versions `2026-07-28`, `2025-11-25`,
   `2025-06-18`, `2025-03-26` and `2024-11-05`.
-- **21 registrations** over core authoring and REST v2 services (14 existing reads, six available draft operations and reserved unavailable share issuance). Existing content tools share one
+- **21 registrations** over core authoring and REST v2 services. They include
+  14 existing reads, six draft operations and `create_preview_link` for
+  explicit share issuance. Existing content tools share one
   set of visibility rules, validation and caching, and the tool input schemas
   come from the same struct tags as the REST parameters.
 - **API key authentication.** Keys need the `mcp:access` permission and are
@@ -83,7 +85,7 @@ production, each of these defaults to on:
 An agent on a laptop whose address changes therefore needs a key whose source
 CIDRs cover every network it uses. Behind a reverse proxy, also set
 `OCMS_TRUSTED_PROXIES` so the client IP is resolved correctly (see
-[reverse-proxy.md](Reverse-Proxy)).
+[Reverse proxy](Reverse-Proxy)).
 
 For Claude's remote connectors, requests originate from Anthropic's cloud
 rather than the desktop computer. Anthropic currently publishes
@@ -200,7 +202,7 @@ Notes:
   and name.
 - **Pagination:** list results include `total`, `page`, `per_page` and
   `total_pages`.
-- **Tool annotations:** every tool is marked `readOnlyHint: true`,
+- The content read tools above are marked `readOnlyHint: true`,
   `idempotentHint: true` and `openWorldHint: false`. Results the SDK builds
   itself, such as `tools/list` and discovery, carry `cacheScope: private`,
   because each response is produced for one API key.
@@ -356,7 +358,7 @@ Other controls:
 
 - **DNS rebinding:** the SDK's own localhost guard is disabled. It rejects a
   same-host reverse proxy that forwards `Host`, which is the setup in
-  [reverse-proxy.md](Reverse-Proxy). It is replaced by the controls the MCP
+  [Reverse proxy](Reverse-Proxy). It is replaced by the controls the MCP
   specification requires: Origin validation, through Go's
   `http.CrossOriginProtection`, and mandatory authentication on every request.
   Non-browser clients send neither `Origin` nor `Sec-Fetch-Site` and pass; a
@@ -514,10 +516,10 @@ for REST and MCP together:
 - **Draft status with category or tag.** `list_pages` rejects `status: "draft"`
   combined with `category_id` or `tag_id`; these combinations are unsupported.
 
-## Draft authoring (R1.5 development)
+## Draft authoring (R1.5)
 
 Enable draft authoring in Admin → MCP Server and grant `mcp:drafts`. The
-new tools are `create_draft_page`, `update_draft_page`,
+available tools are `create_draft_page`, `update_draft_page`,
 `create_translation_draft`, `get_my_draft`, `list_my_drafts` and
 `get_translation_status`. R1.6 enables explicit revision-pinned
 `create_preview_link` with expiring bearer access and lifecycle revocation.

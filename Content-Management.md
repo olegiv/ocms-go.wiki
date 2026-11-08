@@ -57,19 +57,24 @@ Content events (create, update, delete, publish) can trigger webhooks for integr
 
 ## Atomic Saves and Revisions
 
-The R1.2 development branch adds editor conflict handling, complete revision history,
+Page writes use editor conflict handling, complete revision history,
 per-revision provenance and explicit AI-edit consent. REST callers must send
-`base_revision` for AI-editable pages. See [[Page-Writes]] for the contract, writer
-inventory and local verification limits. MCP page-writing tools arrive in R1.5.
+`base_revision` for AI-editable pages. See [[Page-Writes]] for the contract and
+writer inventory. The R1.5 [MCP draft tools](Draft-Authoring) use the same
+write path.
 
-## Draft contract (R1.3 development)
+## Draft contract
 
 The AI draft engine validates separate create/update inputs, resolves existing
 media, converts Markdown to safe HTML and applies explicit link policy. Metadata
 updates preserve stored rich HTML. See [[Draft-Contract]] for limits, localized
-issues and verification. MCP page-authoring tools remain R1.5.
+issues and verification.
 
 
 ## Editorial guidance and authoring context
 
-Administrators manage style guides and article presets at `/admin/editorial`. R1.4 supplies connected agents with bounded, visibility-checked reference snapshots and existing taxonomy/media through read-only tools, prompts and resources. See [Authoring context](Authoring-Context). CMS draft creation remains R1.5.
+Administrators manage style guides and article presets at `/admin/editorial`.
+Connected agents can read bounded, visibility-checked reference snapshots and
+existing taxonomy and media through the [authoring context](Authoring-Context).
+With draft authoring enabled and `mcp:drafts` granted, agents can create, update
+and translate their own eligible drafts through the [draft tools](Draft-Authoring).

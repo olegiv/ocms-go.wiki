@@ -168,9 +168,10 @@ After 5 failed attempts, deliveries are marked as "dead". Delivered and dead del
 - **Timeout / 429**: Retried with exponential backoff
 - **4xx errors** (except 408, 429): NOT retried
 
-A dispatch attempted while the dispatcher is stopped is logged as dropped,
-with the event type and entity ID. The retry worker handles stored deliveries.
-A dropped dispatch has no stored delivery to retry.
+The dispatcher rejects events submitted while it is stopped. Dispatch errors
+include the event type and, when available, the entity ID. For form events,
+that ID identifies the submission. The retry worker and manual retry operate
+on deliveries already stored in Delivery History.
 
 ### Dead Letter Queue
 
@@ -182,6 +183,9 @@ To prevent webhook floods from rapid updates:
 - Events for the same type and entity ID within a 1-second window are coalesced
 - Only the latest event data is sent
 - Maximum 5-second wait before dispatch
+
+During shutdown, the dispatcher closes the debounce queue to new events and
+flushes the events it already accepted before stopping the delivery workers.
 
 ## Monitoring
 

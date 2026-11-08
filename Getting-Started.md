@@ -37,8 +37,9 @@ cd my-site
 `custom/` directories. The generated `.env` explicitly sets
 `OCMS_ENV=development` for local bootstrap.
 `ocms serve` starts the server, reading `./.env` from the current directory.
-Running `ocms` with no command still starts the server, so existing
-systemd/Docker setups are unaffected.
+Running `ocms` with no command is equivalent to `ocms serve`. An unset or
+empty `OCMS_ENV` selects production, including in systemd and Docker setups.
+Set it explicitly before upgrading.
 
 The server applies pending database migrations when it starts. To run the
 core ones without starting it, use `ocms migrate [-db <path>]
@@ -50,8 +51,10 @@ goose CLI, which does not know the Go migration and cannot roll it back.
 
 Open `http://localhost:8080/admin/` and log in with
 `admin@example.com` / `changeme1234`. Change the admin email and password
-immediately. Stop the foreground process with `Ctrl+C`, set
-`OCMS_DO_SEED=false` in `my-site/.env`, then run `serve` again for normal runs.
+immediately, then stop the foreground process with `Ctrl+C`. Set
+`OCMS_DO_SEED=false` in `my-site/.env`. Before serving public traffic, set
+`OCMS_ENV=production` and complete the
+[production checks](#upgrading-sites-with-no-ocms_env) before restarting.
 
 Keep `OCMS_SESSION_SECRET` stable; regenerating it invalidates active sessions.
 Keep `OCMS_MFA_KEY` stable too, and back it up with the database: it seals the
@@ -108,10 +111,37 @@ Available release archives:
    make build-prod
    ```
 
+## Upgrading sites with no `OCMS_ENV`
+
+Set `OCMS_ENV` explicitly before upgrading. Keep `development` for local-only
+sites. For a public site, select `production` after checking its database and
+configuration on an isolated copy.
+
+- **Page HTML.** The startup audit rejects suspicious markup in stored pages,
+  including drafts. Remove or replace flagged markup such as legacy iframes
+  or inline SVG before switching modes. The frontend sanitizes legacy bodies
+  at render time. An editor save can persist the sanitized body even when the
+  title is the only field you changed. Back up the database and review the
+  saved result.
+- **Public forms.** By default, production startup requires an active CAPTCHA
+  verifier even with zero public forms. Each active public form needs a CAPTCHA
+  field.
+- **API keys.** Replace keys with no expiry or a lifetime above the default
+  production limit of 90 days, measured from creation to expiry. Verify each
+  replacement's source CIDRs and the global API allowlist.
+- **Production prerequisites.** Supply a strong session secret and MFA key.
+  Configure `OCMS_TRUSTED_PROXIES`, `OCMS_API_ALLOWED_CIDRS` and the allowlists
+  required by enabled integrations. Disable seeding and rotate default admin
+  credentials.
+- **Custom themes.** Staging and production CSP omit `'unsafe-eval'`. Use
+  CSP-compatible Alpine expressions and update any pinned integrity hash.
+  See [Alpine CSP build](Theme-System#alpine-csp-build).
+
 ## Quick Start
 
 ```bash
-# Set required environment variable
+# Opt into development for local runs
+export OCMS_ENV=development
 export OCMS_SESSION_SECRET="$(openssl rand -base64 32)"
 
 # Install repository-managed git hooks (run once per clone)
