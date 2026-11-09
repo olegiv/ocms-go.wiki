@@ -195,6 +195,12 @@ All login-related events are logged to the events system:
 
 View these events at **Admin > Events**.
 
+Login, lockout, MFA, and related account security records are kept indefinitely
+by default. Set `OCMS_EVENT_AUDIT_RETENTION_DAYS` to a positive number of days
+to expire classified security and audit records. This affects the Event Log.
+See [Event Log retention](Scheduler#event-log-retention) for upgrade and
+backup details.
+
 ## Behind a Reverse Proxy
 
 When running behind a reverse proxy, ensure the proxy passes the real client IP. See [[Reverse Proxy]] for configuration.

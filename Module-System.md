@@ -25,7 +25,7 @@ Modules can:
 | [[Module: Internal Analytics]] | First-party page views and reads |
 | [[Module: Embed]] | Dify AI chat widget and its proxy |
 | hcaptcha | [[hCaptcha]] bot protection |
-| [[Module: MCP Server]] | Read-only MCP endpoint for AI agents |
+| [[Module: MCP Server]] | MCP content reads and opt-in draft authoring and share issuance |
 | [[Module: Privacy]] | Klaro consent banner, Google Consent Mode v2 |
 | [[Module: Sentinel]] | IP banning, auto-ban paths, honeypot auto-ban, whitelist |
 

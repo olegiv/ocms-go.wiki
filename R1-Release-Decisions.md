@@ -170,10 +170,9 @@ staging views, not continuous footage of the human clicks. The original
 acceptance they cover the final demo segment without claiming a continuous
 end-to-end film.
 
-The planned article is saved as
-an unscheduled production draft. The API
-readback verified the article, metadata, taxonomy and supplied workflow
-image. The public URL and both anonymous API routes returned HTTP 404.
+The article is saved as an unscheduled production draft. The API
+readback verified the article, metadata, taxonomy and inline workflow
+illustration. The public URL and both anonymous API routes returned HTTP 404.
 The draft was absent from published listings, RSS and Atom. Browser preview
 awaits staff sign-in. The
 local HTML in the core repository (`docs/launch/article-draft.html`) and metadata in the core repository (`docs/launch/article-draft.json`) record

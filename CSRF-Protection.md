@@ -56,7 +56,8 @@ The CSRF middleware is attached to the browser-facing routes: `/admin/*`, `/logi
 
 ### "Forbidden - CSRF validation failed"
 
-Check the server logs for the specific reason:
+Check the server log at WARN level for the specific reason. The separate
+error log file (`OCMS_ERROR_LOG_PATH`) records ERROR and higher.
 
 | Error Reason | Cause | Solution |
 |--------------|-------|----------|

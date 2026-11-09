@@ -168,7 +168,40 @@ Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one
 
 Options: `--no-db`, `--no-uploads`, `--no-logs`, `--sync-custom`, `--dry-run`.
 
-The script stops the production instance while it copies the data, then starts it and waits for it to report healthy (`ocmsctl health`), exiting 1 when it does not. If a step fails or the sync is interrupted, it starts the instance again before exiting; if the stop fails, it copies nothing.
+Install `rsync` locally and `sqlite3` on both ends when copying a database.
+After confirmation, the script stops the local development server. For a
+database or uploads sync, it stops production and captures the requested
+directories into private local staging during the same stop. The remote
+uploads copy uses existing local uploads as a private transfer basis. The
+script prepares it before stopping production and checks file contents
+during capture.
+
+The remote checkpoint checks the default `data/ocms.db` when it exists. The copy
+includes the data directory's journal files and any SQLite database with a
+different filename. Production restarts and must pass its health check before
+the script scrubs and publishes the local copy. Logs and optional custom files
+are copied while production is running. Logs retain files that exist only
+locally. `--dry-run` shows the order without running it.
+
+If capture fails or is interrupted while production is stopped, the script
+attempts to restart it and preserves the original failure status. Local data
+and uploads are published only after capture, health check and database scrub
+succeed. Publishing uses separate `rsync --delete` operations for data and
+uploads, so an interrupted publish can leave the local copy incomplete.
+
+The scrub removes sessions, OAuth tokens and codes, and preview links. It
+clears webhook signing secrets, custom headers and destinations, clears
+scheduled HTTP task destinations, and disables both kinds of integration.
+It also clears the hCaptcha secret and disables stored hCaptcha verification.
+Embed providers are disabled and their stored configuration is reset.
+Configure development destinations and credentials before re-enabling them.
+
+**Treat the result as production data.** It retains password and API-key
+verifiers, sealed MFA secrets and recovery-code hashes, as well as content,
+form submissions, and integration history. Logs and historical records can
+contain previously recorded URLs or credentials. The scrub covers the listed
+fields in regular SQLite files under `data/`. Archives, uploads, logs, custom
+module data and arbitrary file contents can still contain sensitive data.
 
 ## Backups
 

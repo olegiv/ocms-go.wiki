@@ -28,6 +28,9 @@ See [[Login Security]] for the sign-in flow, recovery codes and resets.
 | `OCMS_ENV` | Environment mode: `development`, `staging` or `production`; any other value fails startup. An unset or empty value selects production. Staging and production apply the secure defaults, startup refusals and secret checks below. The example and generated local `.env` files set `development` explicitly | `production` |
 | `OCMS_LOG_LEVEL` | Log level (`debug`/`info`/`warn`/`error`) | `info` |
 | `OCMS_ERROR_LOG_PATH` | Path for a separate error log file (5xx/ERROR+ also go to stdout) | — |
+| `OCMS_EVENT_CLEANUP_ENABLED` | Register automatic and manual Event Log cleanup | `true` |
+| `OCMS_EVENT_DIAGNOSTIC_RETENTION_DAYS` | Retain recognized diagnostics for 0–36500 days (0 keeps them indefinitely) | `90` |
+| `OCMS_EVENT_AUDIT_RETENTION_DAYS` | Retain classified security and audit records for 0–36500 days (0 keeps them indefinitely) | `0` |
 | `OCMS_CUSTOM_DIR` | Directory for custom themes (custom modules are compiled into the binary and do not use it) | `./custom` |
 | `OCMS_ACTIVE_THEME` | Active theme (overrides DB/admin setting) | `default` |
 | `OCMS_SITE_URL` | Full site URL written into site config on startup (overrides DB/admin setting). RSS/Atom feeds, the sitemap and agent-discovery documents answer 503 until it is set. Scheme and host only, e.g. `https://example.com` — a path, query, fragment, credentials or an out-of-range port fails startup, because routes are served from the root | - |
@@ -53,6 +56,10 @@ fail startup. Staging uses the same hardening as production. Check HTTPS,
 the MFA key, trusted proxies, API-key allowlists, CAPTCHA and stored page
 HTML before restarting in either mode. Users sign in again after the upgrade
 because session tokens are now hashed in storage.
+
+Earlier releases kept the Event Log indefinitely. Review
+[Event Log retention](Scheduler#event-log-retention) before restarting.
+Existing expired diagnostics can be deleted on the first run.
 
 ## Caching
 

@@ -115,9 +115,10 @@ Available release archives:
 ## Upgrading sites with no `OCMS_ENV`
 
 Set `OCMS_ENV` explicitly before upgrading. An unset or empty value selects
-production. Keep `development` for local-only sites. For a public site,
-select `production` after checking its database and configuration on an
-isolated copy.
+production. The accepted values are `development`, `staging` and `production`.
+Any other value fails startup. Keep `development` for local-only sites.
+The checks below apply to staging and production. Verify the database
+and configuration on an isolated copy before switching a public site.
 
 - **Page HTML.** The startup audit rejects suspicious markup in stored pages,
   including drafts. Remove or replace flagged markup such as legacy iframes
@@ -133,10 +134,10 @@ isolated copy.
   production limit of 90 days, measured from creation to expiry. Those keys
   fail authentication. Every key needs at least one per-key source CIDR.
   Check all active keys and the global API allowlist.
-- **Sign-in and MFA.** Set up HTTPS before switching. The session cookie
-  changes to Secure `__Host-session`, which ends existing sessions and
-  requires HTTPS for sign-in. Production enables HSTS. Every account must
-  pass MFA at sign-in, and accounts without MFA are prompted to enroll.
+- **Sign-in and MFA.** Existing sessions end on upgrade because session
+  tokens are now hashed in storage. Staging and production use a Secure
+  `__Host-session` cookie and HSTS. Set up HTTPS before switching. By default,
+  accounts must pass MFA at sign-in and enroll if needed.
 - **Outbound integrations.** Startup refuses non-HTTPS URLs for active
   webhooks, scheduled HTTP tasks and embed providers. Set
   `OCMS_WEBHOOK_FORM_DATA_MODE` to `redacted` or `none`. Production
@@ -148,6 +149,18 @@ isolated copy.
 - **Custom themes.** Staging and production CSP omit `'unsafe-eval'`. Use
   CSP-compatible Alpine expressions and update any pinned integrity hash.
   See [Alpine CSP build](Theme-System#alpine-csp-build).
+
+## Upgrading Event Log retention
+
+Earlier releases kept Event Log records indefinitely. Existing recognized
+diagnostics older than 90 days become eligible for deletion on the first
+cleanup run. Security and audit records and unclassified events are kept by
+default. Back up the database before upgrading if you need the old diagnostics.
+Set `OCMS_EVENT_CLEANUP_ENABLED=false` before restarting to disable cleanup,
+or set either retention window to `0` to keep that class. Recovering deleted
+records requires a backup. SQLite reuses freed pages in
+the existing file. See [Event Log retention](Scheduler#event-log-retention)
+for settings and how to reclaim disk space.
 
 ## Quick Start
 
