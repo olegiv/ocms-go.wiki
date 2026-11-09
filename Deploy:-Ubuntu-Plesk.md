@@ -34,19 +34,18 @@ Per site:
 mkdir -p bin
 curl -L https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-amd64.tar.gz | tar -xz ocms
 mv ocms bin/ocms-linux-amd64
-scp bin/ocms-linux-amd64 user@server:/tmp/ocms
-ssh user@server mkdir -p /tmp/ocms-setup
-scp scripts/deploy/* user@server:/tmp/ocms-setup/
+ssh user@server 'umask 077; mkdir "$HOME/ocms-setup"'
+scp bin/ocms-linux-amd64 user@server:ocms-setup/ocms
+scp scripts/deploy/* user@server:ocms-setup/
 
 # On the server:
 sudo mkdir -p /opt/ocms/bin /etc/ocms
-sudo cp /tmp/ocms /opt/ocms/bin/ocms
-sudo chmod 755 /opt/ocms/bin/ocms
-sudo cp /tmp/ocms-setup/ocmsctl /opt/ocms/bin/
+sudo install -m 755 "$HOME/ocms-setup/ocms" /opt/ocms/bin/ocms
+sudo cp "$HOME/ocms-setup/ocmsctl" /opt/ocms/bin/
 sudo chmod 755 /opt/ocms/bin/ocmsctl
-sudo cp /tmp/ocms-setup/ocms@.service /etc/systemd/system/
+sudo cp "$HOME/ocms-setup/ocms@.service" /etc/systemd/system/
 for script in setup-site.sh deploy-multi.sh backup-multi.sh healthcheck-multi.sh generate-logrotate.sh helper.sh; do
-    sudo cp /tmp/ocms-setup/$script /opt/ocms/
+    sudo cp "$HOME/ocms-setup/$script" /opt/ocms/
     sudo chmod 755 /opt/ocms/$script
 done
 sudo systemctl daemon-reload
@@ -87,9 +86,12 @@ cd /var/www/vhosts/example.com/ocms
 sudo -u example_com env OCMS_ENV=development OCMS_DO_SEED=true /opt/ocms/bin/ocms
 ```
 
-While the process is running, open `https://example.com/admin/` and log in with
-`admin@example.com` / `changeme1234`. Change the admin email and password, then
-stop the foreground process with `Ctrl+C`.
+While the process runs, open `https://example.com/admin/` and sign in as
+`admin@example.com` with the unique `OCMS_SEED_ADMIN_PASSWORD` from the site's
+owner-only `.env`. Read it privately. Change the admin email and password,
+stop the foreground process with `Ctrl+C`, and remove the seed password from
+`.env`. Leave `OCMS_REQUIRE_SEED_ADMIN_PASSWORD=true` in place so an accidental
+seeding run cannot use a default password.
 
 ### 6. Start the Site
 
@@ -150,14 +152,23 @@ Options: `-v VHOST` (instance directory), `-o OWNER`, `-g GROUP`, `--skip-binary
 ### Multi-Instance (On Server)
 
 ```bash
-sudo /opt/ocms/deploy-multi.sh /tmp/ocms
+# On the trusted machine:
+sha256sum bin/ocms-linux-amd64
+scp bin/ocms-linux-amd64 user@server:/tmp/ocms
+
+# On the server, enter the digest from the trusted machine:
+read -r trusted_sha256
+sudo /opt/ocms/deploy-multi.sh /tmp/ocms "$trusted_sha256"
 ```
 
-Upload to a separate file such as `/tmp/ocms`. The script rejects the installed
-binary, its backup and its staging file as input, including aliases that
-resolve to those files.
+Use a separate upload file and obtain its expected SHA-256 on a trusted
+machine, independently of the upload path. Provide a regular, non-symlink
+upload of at most 256 MiB. The script copies it into a private directory next
+to the installed binary and verifies the copy before making a backup or
+stopping any sites.
 
-Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms` while the sites still run, stops every site in `sites.conf` with `ocmsctl stop` (through systemd or its PID file, whichever runs it), starts every site through systemd, and health-checks each one. A site that fails to stop or start is reported as failed and the others carry on; a site that did not stop is not started, because its old process may still be running.
+Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms` while the sites still run, stops every site in `sites.conf` with `ocmsctl stop` (through systemd or its PID file, whichever runs it), starts every site through systemd, and health-checks each one. A site that fails to stop or start is reported as failed and the others carry on; a site that did not stop is not started, because its old process may still be running. Remove the upload under your own
+account when finished.
 
 ## Syncing Production to Development
 
@@ -213,7 +224,9 @@ sudo /opt/ocms/backup-multi.sh
 sudo /opt/ocms/backup-multi.sh example_com
 ```
 
-Backups include database, uploads, and custom content (if present). Stored in each site's `backups/` directory with 30-day retention.
+Backups include the database, uploads, and any custom content. The site account
+owns the `0700` backup directory and new `0600` archives. Backups have 30-day
+retention.
 
 ## Health Checks
 
