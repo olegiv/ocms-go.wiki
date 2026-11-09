@@ -1,9 +1,8 @@
 # Connected apps and OAuth retention
 
-The [November 7 staging rollout](R1.7-Release-Acceptance#staging-rollout--2026-11-07) passed OAuth discovery,
-authorization with password and TOTP, MCP access and revocation of a test grant
-on `9799b3e6`. An earlier ordinary publication save on `6c611040` preserved
-the HTML and translation freshness.
+The [latest verified MCP staging build](R1.7-Release-Acceptance#staging-rollout-of-b58b7b51)
+is `b58b7b51` (2026-11-08). An earlier publication save on `6c611040`
+preserved the HTML and translation freshness.
 On `be0e9cc3`, dedicated Editor login and normal translation review
 passed at revisions EN 27/7, RU 43/6 and DE 44/5. The owner later approved
 and manually published them on 2026-11-05. Final revisions 9/7/6 are
@@ -74,8 +73,8 @@ separate normal login/MFA/consent flow; this page creates no credentials.
 OAuth last use includes successful credential validation and token exchange,
 with access-validation touches throttled to once per minute. API-key last use
 retains the existing asynchronous authentication timestamp. Neither timestamp
-proves a content mutation. Current policy, role, scopes, expiry, CIDR and
-anomaly rules still govern access after a connection is listed.
+proves a content mutation. Access still depends on current policy, role,
+scopes and expiry. CIDR and IP-change revocation rules apply to API keys.
 
 ## Retention policy
 
@@ -159,6 +158,6 @@ preserved. Full EN/RU/DE and publication/lifecycle coverage retain their
 earlier build-specific evidence. The `be0e9cc3` rollout completes staging
 content/translation review. The later manual publication and final demo
 walkthrough are complete. The editor preservation fix passed on
-`6c611040`, and IT Digest saved the article as an unscheduled draft. See the
+`6c611040`, and the article was saved as an unscheduled production draft. See the
 phase notes in the core repository (`.claude/docs/PHASE5.md`), [client checklist](Desktop-Authoring),
 [OAuth contract](MCP-OAuth) and demo script in the core repository (`docs/launch/demo-script.md`).

@@ -171,7 +171,7 @@ findings and first-party NilAway diagnostics were fixed before deployment.
 Native reconnect and dependency revalidation passed on their recorded
 builds. Translation review passed on `be0e9cc3` and editor preservation
 passed on `6c611040`. The [release decisions](R1-Release-Decisions)
-record the candidate checks and the IT Digest draft. See the earlier
+record the candidate checks and the production draft. See the earlier
 web staging record in the core repository (`.claude/docs/PHASE5.md`)
 and native/CLI record in the core repository (`.claude/docs/PHASE5.md`)
 for build identity, evidence limits, cleanup and remaining gates.

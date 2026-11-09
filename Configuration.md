@@ -34,16 +34,25 @@ See [[Login Security]] for the sign-in flow, recovery codes and resets.
 | `OCMS_OAUTH_ENABLED` | Enable the MCP OAuth server; requires canonical OCMS_SITE_URL (HTTPS outside development loopback) | `false` |
 | `OCMS_OAUTH_CIMD_ALLOWED_HOSTS` | Exact HTTPS client metadata host allowlist: bare lowercase hostnames, comma or space separated; unset uses the default, set empty allows no live discovery (pre-registered clients and DCR only) | `claude.ai,chatgpt.com` |
 | `OCMS_OAUTH_ALLOW_DCR` | Allow bounded public-client dynamic registration | `false` |
-| `OCMS_OAUTH_DCR_INITIAL_ACCESS_TOKEN` | Require a separate Bearer token for new dynamic client registrations. Generate it with `openssl rand -hex 32`. See [protected dynamic registration](MCP-OAuth#protected-dynamic-registration). | Empty |
+| `OCMS_OAUTH_DCR_INITIAL_ACCESS_TOKEN` | Require a separate bearer token for new dynamic client registrations. Generate it with `openssl rand -hex 32`. An invalid value fails startup even with OAuth off. See [protected dynamic registration](MCP-OAuth#protected-dynamic-registration). | Empty |
 | `OCMS_OAUTH_ACCESS_TTL` | OAuth access lifetime in seconds (60–86400) | `3600` |
 | `OCMS_OAUTH_REFRESH_TTL_DAYS` | Absolute rotating refresh-family lifetime (1–90 days) | `30` |
 | `OCMS_AI_DISABLED` | Disable draft authoring while retaining normal reads | `false` |
-| `OCMS_PREVIEW_LINK_TTL_HOURS` | Explicit preview-share lifetime in hours, bounded to 1–24 and credential expiry | `24` |
+| `OCMS_PREVIEW_LINK_TTL_HOURS` | Explicit preview-share lifetime in hours. Values outside 1–24 fail startup. Issuer credential expiry can shorten the lifetime. | `24` |
 | `OCMS_UPLOADS_DIR` | Directory for uploaded media files | `./uploads` |
 | `OCMS_DO_SEED` | Seed database with default admin and config | `false` |
 | `OCMS_SEED_ADMIN_PASSWORD` | Password for the admin `OCMS_DO_SEED` creates instead of the documented default (min 12 characters) | - |
 | `OCMS_REQUIRE_SEED_ADMIN_PASSWORD` | Refuse to seed without `OCMS_SEED_ADMIN_PASSWORD` (the Fly staging bootstrap sets it) | `false` |
 | `OCMS_DEMO_MODE` | Enable demo content seeding (users, pages, media) | `false` |
+
+### Upgrading an existing site
+
+Check `OCMS_ENV` before restarting after an upgrade. Unset or empty selects
+production. Values other than `development`, `staging` and `production`
+fail startup. Staging uses the same hardening as production. Check HTTPS,
+the MFA key, trusted proxies, API-key allowlists, CAPTCHA and stored page
+HTML before restarting in either mode. Users sign in again after the upgrade
+because session tokens are now hashed in storage.
 
 ## Caching
 
@@ -78,7 +87,7 @@ See [[Security]], [[hCaptcha]], and [[Login Security]] for more details.
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `OCMS_API_ALLOWED_CIDRS` | Global source CIDRs/IPs allowed to use API keys | — |
+| `OCMS_API_ALLOWED_CIDRS` | Global source CIDRs/IPs allowed to use API keys. MCP OAuth bearer requests use separate token checks and rate limits. | — |
 | `OCMS_REQUIRE_API_ALLOWED_CIDRS` | Fail startup in production without global source CIDRs; elsewhere, refuse API key auth without them | `true` in production |
 | `OCMS_REQUIRE_API_KEY_EXPIRY` | Require API keys to have expiration timestamps | `true` in production |
 | `OCMS_REQUIRE_API_KEY_SOURCE_CIDRS` | Require per-key source CIDR restrictions | `true` in production |

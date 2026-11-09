@@ -274,6 +274,8 @@ R1.6 local tests and browser evidence are under `output/r16-validation/`.
 The R1.6 transport rollout record in the core repository (`.claude/docs/PHASE5.md`)
 records fresh Claude/ChatGPT sharing, anonymous pinned rendering, revocation,
 expiry and Fly proxy-log checks on `31c55f8c9f67`, including the empty proxy URL
-fields and the browser evidence for token-free request targets. Native
-Desktop/CLI authoring and broader release checks remain R1.7 work. No further
-deployment or Git publication is authorized by these instructions.
+fields and the browser evidence for token-free request targets.
+See the [R1.7 acceptance record](R1.7-Release-Acceptance) for the native
+Desktop and CLI authoring checks and the
+[release decisions](R1-Release-Decisions) for release verification.
+Deployment and Git publication require separate approval.

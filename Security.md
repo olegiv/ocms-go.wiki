@@ -107,7 +107,9 @@ timeouts and redirects carry them too.
 - **Rate limiting**: Token bucket per client IP on every API request, plus per-key limits on write requests
 - **API key maximum lifetime**: Configurable expiry enforcement (default 90 days in production)
 - **Source IP anomaly detection**: Auto-revoke keys on unexpected source IP changes
-- **Global API CIDR policy**: Restrict all API access to trusted networks
+- **Global API-key CIDR policy**: Restrict API-key access to trusted networks.
+  MCP OAuth bearers use separate token, account and scope checks with per-IP
+  and per-account rate limits. See [[MCP OAuth]].
 - **Fail-closed forwarding**: Unparseable X-Forwarded-For entries are skipped, and the connecting peer's address is used when no entry parses
 
 See [[Configuration]] for API security environment variables.

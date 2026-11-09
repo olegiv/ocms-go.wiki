@@ -81,7 +81,11 @@ OCMS_TRUSTED_PROXIES=127.0.0.1/32
 OCMS_API_ALLOWED_CIDRS=203.0.113.0/24
 ```
 
-Production startup fails without `OCMS_TRUSTED_PROXIES`, `OCMS_API_ALLOWED_CIDRS` and `OCMS_MFA_KEY` unless `OCMS_REQUIRE_TRUSTED_PROXIES`, `OCMS_REQUIRE_API_ALLOWED_CIDRS` and `OCMS_REQUIRE_MFA` are set to `false`. Back `OCMS_MFA_KEY` up with the database (see [[Login Security]]).
+Staging and production require `OCMS_TRUSTED_PROXIES`,
+`OCMS_API_ALLOWED_CIDRS` and `OCMS_MFA_KEY` at startup unless their
+respective `OCMS_REQUIRE_TRUSTED_PROXIES`, `OCMS_REQUIRE_API_ALLOWED_CIDRS`
+and `OCMS_REQUIRE_MFA` flags are explicitly set to `false`. Back up
+`OCMS_MFA_KEY` with the database. See [[Login Security]].
 
 ## Database
 

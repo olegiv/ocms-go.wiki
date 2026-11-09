@@ -171,7 +171,7 @@ acceptance they cover the final demo segment without claiming a continuous
 end-to-end film.
 
 The planned article is saved as
-[IT Digest draft 136](https://www.it-digest.info/admin/pages/136). The API
+an unscheduled production draft. The API
 readback verified the article, metadata, taxonomy and supplied workflow
 image. The public URL and both anonymous API routes returned HTTP 404.
 The draft was absent from published listings, RSS and Atom. Browser preview

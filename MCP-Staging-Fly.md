@@ -3,7 +3,7 @@
 Owner-run procedure for `https://ocms-mcp-staging.fly.dev`, app
 `ocms-mcp-staging`, region `fra`. The commands below create resources and
 deploy when **you** run them. Preparing this guide does not execute them.
-The existing `ocms-demo`, `fly.toml`, demo deployment script and Leon are
+The existing `ocms-demo`, `fly.toml`, demo deployment script and the production host are
 outside this procedure.
 
 The latest verified runtime is `b58b7b51`, deployed 2026-11-08. The
@@ -33,8 +33,7 @@ passed native-initiated Desktop reconnect and authoring, both CLIs'
 OAuth/bearer paths and scoped dependency revalidation on `ba044434` without
 another deployment during that follow-up. Historical client tables retain
 their original builds. Owner approval, publication and the final demo
-walkthrough are complete. IT Digest saved the launch article as an
-unscheduled draft.
+walkthrough are complete. The launch article was saved as an unscheduled production draft.
 
 | File | Role |
 |---|---|
@@ -396,7 +395,7 @@ flyctl logs --no-tail --app "$STAGING_APP"
 Record whether logs exclude raw code, state, verifier, access/refresh tokens
 and article content; retain no secret values in the acceptance record. Keep
 HTTP body/header debug logging off. This Fly check is separate from the
-later nginx verification on Leon.
+later nginx verification on the production host.
 
 ## 8. Run and record the client matrix
 

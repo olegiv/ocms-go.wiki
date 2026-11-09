@@ -6,6 +6,14 @@ official MCP Go SDK for bearer verification and protected-resource discovery.
 OAuth is off by default. Existing API keys remain available with their CIDR,
 expiry, anomaly-revocation and rate-limit policies.
 
+OAuth bearer requests to `/api/mcp` do not pass through API-key
+authentication. `OCMS_API_ALLOWED_CIDRS` and per-key source CIDRs apply only
+to API keys. OAuth validates the access token, resource, grant, current
+account and scopes, and applies both per-IP and per-account rate limits.
+The API-key configuration requirements at startup still apply in staging
+and production.
+Demo mode refuses browser authorization and consent.
+
 The OAuth layer authenticates apps; [R1.5 draft tools](Draft-Authoring)
 separately provide gated CMS writes. No tool publishes or calls a text model
 provider. The following acceptance record covers the earlier R1.1 build. On 2026-10-31,
@@ -206,7 +214,7 @@ guard, no environment proxy, a five-second timeout, a 64 KiB body cap and no
 redirects. The document's `client_id` must equal its URL; callbacks and public
 client authentication are validated. Metadata is cached in SQLite for fifteen
 minutes, concurrent fetches for one URL are coalesced, and registration/cache
-storage has separate limits of 1,000 CIMD clients and 1,000 DCR clients.
+storage has separate capacity limits for CIMD and DCR clients.
 The document must be served with a JSON `Content-Type` (`application/json` or
 a `+json` type). A failed fetch is remembered for sixty seconds (at most 256
 URLs), with the same error code, so unauthenticated requests naming one URL
@@ -217,31 +225,9 @@ Public registrations cannot consume CIMD admission capacity. Unused expired
 clients can be removed when a source's cap is reached; existing rows can still
 refresh at capacity.
 
-DCR permits at most 20 successful new registrations per rolling hour per
-IPv4 address or IPv6 /64. All IPv6 /64s in the same /48 share a limit of 100 per
-rolling hour. The issuer database allows up to 2,000 per rolling ten minutes.
-Source addresses follow the trusted-proxy rules. The budgets survive restarts
-and count successful admissions after the client row is reclaimed. Invalid
-metadata and failed writes consume no quota. A rate-limit refusal returns
-HTTP 429 (`rate_limit_exceeded`). `Retry-After` gives the longest delay among
-the exhausted budgets, rounded up to the next second.
-
-At the 1,000-slot DCR cap, a source can reclaim the oldest provisional client
-from the source holding the most provisional clients, if it holds more than
-the requester. A source's last provisional client normally has a ten-minute
-grace period. A requester with no successful registration in the past hour
-can reclaim that unused client after one minute. An authorization flow stays
-eligible for reclamation until consent creates a grant. The grant protects
-its outstanding code until retention removes it. Existing client expiry
-dates are preserved on upgrade. If no row is eligible, registration returns
-HTTP 503 (`temporarily_unavailable`).
-
-CIMD, pinned clients and existing OAuth connections have separate admission.
-Refusal warnings include the registry source and reason, limited to one per
-reason per minute per service. Repeated `source=dcr reason=global_limit`
-warnings indicate registration pressure from independent networks that can
-still exhaust the issuer-wide budget. CIMD and pinned-client capacity
-refusals use `source=cimd reason=registry_full`.
+DCR applies admission and capacity limits. Source addresses follow the
+configured trusted-proxy rules. Rate-limited requests return HTTP 429
+with `Retry-After`.
 
 The default hosts cover the planned Claude and ChatGPT CIMD clients. This is
 an allowlist, not proof of account compatibility. Add another exact hostname
@@ -302,24 +288,22 @@ as usual. Rotating the setting and restarting changes who can register
 next. Discovery still advertises the registration endpoint when enabled.
 Keep the header out of proxy logs.
 
-With no initial access token configured, enabled DCR remains open for
-clients that cannot send one. Independent sources can exhaust that
-mode's issuer-wide budget. Leave DCR disabled when CIMD or pre-registered
-clients cover the intended integrations.
+Leave DCR disabled when CIMD or pre-registered clients cover the intended
+integrations. If clients need DCR, configure an initial access token.
 
 ## Draft authoring and scope upgrades
 
-When draft authoring is enabled, the first MCP OAuth challenge asks for
-`mcp:access` and `mcp:drafts` together. Clients that follow the challenge can
-request both permissions in one sign-in and consent flow. Existing grants
-continue to use their previously approved scopes.
+When draft authoring is enabled, AI is enabled and demo mode is off, an MCP
+request without an `Authorization` header is challenged for `mcp:access`
+and `mcp:drafts`. Clients can request both permissions in one sign-in and
+consent flow. Existing grants keep their previously approved scopes.
 
 R1.5 removes the temporary compatibility probe and its flag. Actual draft
 creation/update/translation now uses the shared writer, an admin authoring
 toggle and `mcp:drafts`; see [Draft authoring](Draft-Authoring).
-Missing tool scope returns HTTP 403 with a Bearer `insufficient_scope`
-challenge naming `mcp:access`, `mcp:drafts` and resource metadata. Clients
-request fresh consent and retry; read-only grants do not expand automatically.
+Missing tool scope returns a Bearer `insufficient_scope` challenge in the
+HTTP 403 response or the MCP tool error metadata. Both name `mcp:access`,
+`mcp:drafts` and resource metadata. Request fresh consent and retry.
 API keys retain their existing tool errors and source/expiry policies.
 `OCMS_AI_DISABLED=true` blocks draft operations while retaining general reads.
 
@@ -338,8 +322,7 @@ The R1.1 target is `https://ocms-mcp-staging.fly.dev`, with a separate Fly app
 `fly.staging.bootstrap.toml` are accompanied by the
 [exact owner-run deployment procedure](MCP-Staging-Fly). The existing
 `fly.toml`, `ocms-demo` and demo deploy/reset script remain unchanged.
-Leon's standard workflow installs one binary shared by production sites, so
-this compatibility branch is deployed to the separate Fly app.
+Deploy this compatibility branch to the separate Fly app.
 
 Use two shared vCPUs, 1 GB RAM, and one fresh 1 GB volume mounted at
 `/app/data`, with the database and uploads under that mount. Keep
@@ -377,10 +360,9 @@ dedicated editor privately. Then deploy the same image and volume with
 seed data and a reviewed content-only export; keep production
 user/session/token databases out of staging.
 
-The owner has deferred the editor account for this bounded R1.1 probe. Record
-the actual admin role in client results and leave manual editor-role coverage
-unverified. Required MFA, non-default credentials and the scope/CMS-write
-restrictions still apply.
+The initial R1.1 probe deferred a separate editor account. Later authoring
+acceptance used the dedicated Editor account with required MFA. See the
+[acceptance record](R1.7-Release-Acceptance) for coverage by client and build.
 
 The owner sets `OCMS_SESSION_SECRET` and `OCMS_MFA_KEY` through Fly secrets;
 they must be distinct random values of at least 32 bytes. Keep them out of
@@ -425,8 +407,8 @@ authorization; preparation alone supplies none.
 
 For nginx-hosted installations, use the normal
 [reverse-proxy setup](Reverse-Proxy). Verify the production proxy and
-OAuth log redaction during the later Leon rollout as well; Fly acceptance
-does not establish nginx configuration correctness.
+OAuth log redaction during the later rollout to the production host as well.
+Verify nginx separately from Fly acceptance.
 
 The oCMS access logger strips OAuth query strings, and CSP violation reports
 are logged without URL queries or fragments; events record only grant,
