@@ -39,9 +39,12 @@ OCMS_OAUTH_REFRESH_TTL_DAYS=30
 documents, separated by commas or spaces. Unset, it means `claude.ai,chatgpt.com`.
 Set to an empty value, it means no hosts: nothing is discovered live, and only
 [pre-registered clients](#client-metadata-and-registration) and, when enabled,
-DCR can connect. Every entry must be a bare lowercase DNS hostname of at least two
-labels (no scheme, port, path, wildcard or IP address; text is lowercased
-first), or OAuth startup refuses the configuration.
+DCR can connect. After restart, the allowlist applies to cached metadata too.
+Removing a host blocks fresh authorization, pending code exchange and refresh
+for its unpinned clients. Already issued access tokens still follow grant
+revocation and token expiry. Every entry must be a bare lowercase DNS hostname
+of at least two labels (no scheme, port, path, wildcard or IP address; text is
+lowercased first), or OAuth startup refuses the configuration.
 
 The issuer must be a configured HTTPS origin, without a path, query,
 fragment or credentials. Development alone permits HTTP on an IP-literal
@@ -305,6 +308,11 @@ mode's issuer-wide budget. Leave DCR disabled when CIMD or pre-registered
 clients cover the intended integrations.
 
 ## Draft authoring and scope upgrades
+
+When draft authoring is enabled, the first MCP OAuth challenge asks for
+`mcp:access` and `mcp:drafts` together. Clients that follow the challenge can
+request both permissions in one sign-in and consent flow. Existing grants
+continue to use their previously approved scopes.
 
 R1.5 removes the temporary compatibility probe and its flag. Actual draft
 creation/update/translation now uses the shared writer, an admin authoring

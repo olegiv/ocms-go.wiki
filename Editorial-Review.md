@@ -126,11 +126,13 @@ hyphens, not a name an application route owns) and cannot tell `docs/preview/x`
 from `ru/preview/x`. Page slugs and aliases therefore cannot start with
 `preview`, or have it as the second segment after a language-code-shaped
 first one: every page write path refuses or skips them (see
-[multi-language](Multi-Language)). An alias stored before this rule, with a
-`preview` segment after a first segment that fits the language-code grammar,
-is still answered as a preview (no-store, noindex, no scripts), and one below
-`.../preview/share` is rewritten to a 404; rename it. Aliases such as
-`blog/preview/x` are not affected, because `blog` is never a language prefix.
+[multi-language](Multi-Language)). An existing public alias under an
+inactive, language-shaped prefix can still redirect to its published page
+with preview privacy headers, and its page can retain the alias on edit.
+Share URLs are still scrubbed before logging and integrations. A scrubbed
+path can resolve only the exact stored alias for the original request, and
+registered preview routes retain precedence. Aliases such as
+`blog/preview/x` follow ordinary routing because `blog` is never a language prefix.
 
 ## Explicit secure sharing
 

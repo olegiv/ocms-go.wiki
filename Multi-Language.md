@@ -100,16 +100,17 @@ working.
 Existing pages already stored at a reserved slug stay editable while the slug
 is unchanged.
 
-No slug or alias may start with `preview` or have it as the second segment
+New slugs and aliases may not start with `preview` or have it as the second segment
 after a language-code-shaped first one (`preview/x`, `ru/preview`,
 `docs/preview/guide`); deeper occurrences such as `blog/preview/x` or
 `a/b/preview/c` are ordinary paths. The preview middleware recognizes `/preview/...` and
 `/<language-code-shaped segment>/preview/...` before the active languages are
 known, so such a page would be served as a preview. The admin form refuses
-them as slugs and aliases; the REST API, draft authoring and content import
-refuse a `preview` slug; the Migrator suffixes a `preview` slug and skips an
-alias with the segment (the Drupal source reports a notice; other sources
-report the refusal). Names that merely
+them as new slugs or aliases. An edit can retain an existing preview-shaped
+alias on its original page when the prefix is inactive. The REST API, draft
+authoring and content import refuse a `preview` slug. The Migrator suffixes a
+`preview` slug and skips an alias with the segment. The Drupal source reports
+a notice, and other sources report the refusal. Names that merely
 contain the word (`previews`, `preview-notes`) are fine. See
 [Editorial review](Editorial-Review#session-previews).
 
