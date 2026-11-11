@@ -63,6 +63,9 @@ Docker builds use the repository source and generate `web/static/dist` inside th
 builder stage. GitHub release archives are for binary installs and are not used
 by Docker Compose.
 
+Rebuild and redeploy the image after Go security updates to include the
+standard-library fixes in the application binary.
+
 ```bash
 # Build with version info
 docker build \

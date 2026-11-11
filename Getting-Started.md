@@ -6,12 +6,17 @@ Prebuilt release binaries have no external runtime dependencies beyond the opera
 
 Building from source requires:
 
-- Go 1.27.3 or later
-- [Node.js](https://nodejs.org/) (npm) for frontend dependencies
+- Go 1.27.4 or later
+- [Node.js 24](https://nodejs.org/) with npm for frontend dependencies
 - [sqlc](https://sqlc.dev/) for SQL code generation
 - [templ](https://templ.guide/) for type-safe HTML templates
 - [goose](https://github.com/pressly/goose) for creating database migrations (`make migrate-create`)
-- [Dart Sass](https://sass-lang.com/dart-sass) for SCSS compilation
+
+`make assets` installs the frontend dependencies from `package-lock.json`,
+including TinyMCE and Dart Sass, before compiling the assets.
+
+After Go security updates, rebuild and redeploy existing binaries to include
+the standard-library fixes.
 
 ## Installation
 
