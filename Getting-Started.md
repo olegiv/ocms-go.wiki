@@ -232,7 +232,12 @@ See [[Deploy: Fly.io]] for demo deployment details.
 | `make assets` | Install npm deps and compile SCSS |
 | `make sqlc` | Regenerate sqlc code from SQL queries |
 | `make templ` | Regenerate templ Go code from `.templ` files |
-| `make deploy-binary` | Deploy binary to remote server |
+| `make build-ctl` | Build `ocmsctl`, the deployment tool, for this machine and the server |
+| `make server-setup HOST=...` | Install or update `ocmsctl` on a server and prepare it |
+| `make deploy HOST=... SITES="..."` | Build, upload, install and restart sites behind a health check ([[Deploy: Ubuntu Plesk]]) |
+| `make server-migrate HOST=... [LAYOUT=...]` | Move a shell-script server onto `ocmsctl`, optionally into a layout |
+| `make server-layout HOST=... LAYOUT=separate\|shared` | Give every site its own track, or put sites on one shared file ([layouts](Deploy:-Ubuntu-Plesk#layouts)) |
+| `make pull HOST=... SITE=...` | Copy a scrubbed production snapshot into this checkout |
 | `make install-hooks` | Configure git to use repository-managed hooks |
 
 ## Testing

@@ -1,379 +1,687 @@
 # Deploy: Ubuntu Plesk
 
-Multi-instance oCMS deployment on Ubuntu with Plesk, one instance per domain/vhost.
+`ocmsctl` deploys and operates oCMS sites on a Linux server with one systemd
+unit per site (`ocms@<site>`) and Nginx (Plesk) in front. A unit can follow the
+shared binary or have a core-managed site release track.
 
-## Architecture
+It is one Go program (`cmd/ocmsctl`) used in two places:
 
-Core themes are embedded in the binary. Each site runs on its own port behind Nginx reverse proxy.
+- **on your machine** it builds, uploads and calls the server over `ssh`;
+- **on the server** it installs releases, restarts sites behind a health check,
+  provisions sites, backs them up and monitors them.
+
+Deployment decisions run in Go on both ends. Initial bootstrap uses one fixed
+installer line over SSH to install the server tool. Your `~/.ssh/config`, agent and jump hosts apply, because the system
+`ssh` and `rsync` are used.
+
+## What a deploy does
+
+`ocmsctl deploy <host> <site>...`
+
+1. Builds the Linux binary (`make build-linux-amd64`). From a site repository
+   that is the site Makefile, so the binary carries the site's custom modules.
+2. Computes its SHA-256 and streams it to the server over ssh.
+3. The server verifies the digest and that the file is a Linux executable.
+   A bad upload stops here: nothing was installed, nothing was stopped.
+4. Keeps a snapshot of each named site's database in
+   `/opt/ocms/site-releases/<site>/backups/` (root's, 0700; the newest three
+   per site). A site with no database yet has none; a snapshot that fails stops
+   the deploy here.
+5. Installs it as a new release, `/opt/ocms/releases/<time>-<digest>/ocms`, and
+   switches the `/opt/ocms/bin/ocms` symlink to it by rename. Running sites keep
+   the binary they started from.
+6. Stops the named sites, starts them (systemd gives each up to 60 seconds to
+   drain requests), and waits for each to answer `/health` (30 seconds; change
+   with `--health-timeout 1m`).
+7. Asks every healthy site once more after 3 seconds. systemd restarts a binary
+   that exits, so a site that dies right after its first answer would otherwise
+   pass.
+8. Reports each site `OK` or `FAILED` with the last lines of its log, and exits 1
+   if any failed. A site that did not stop is not started (its old process may
+   still hold the port); the other sites carry on. If the ssh connection drops,
+   the server's ocmsctl carries on to the end.
+
+There is no automatic rollback: the new binary may already have migrated a
+database. The failed release stays installed and the output names the command
+that goes back (`ocmsctl rollback`) and the snapshots taken before it.
+
+Sites you do not name keep running the old binary until they restart.
+After a deployment passes its health checks, the last 3 releases are kept.
+Failed deployments and installs without restart targets do not prune releases,
+so retries preserve the last working binary.
+
+## Layout on the server
 
 ```
-/opt/ocms/bin/ocms              # Shared binary (includes themes)
-/opt/ocms/bin/ocmsctl           # CLI management tool
-/etc/ocms/sites.conf            # Site registry
-/etc/systemd/system/ocms@.service  # Systemd template
+/opt/ocms/bin/ocms -> ../releases/<release>/ocms    current release (symlink)
+/opt/ocms/bin/ocmsctl                               this tool
+/opt/ocms/releases/<release>/ocms                   retained releases
+/opt/ocms/policy.json                               modules the shared file must carry,
+                                                    per site on it (see layouts)
+/opt/ocms/site-releases/<site>/                     a site's own track (site pin) and,
+                                                    for every site, backups/: database
+                                                    snapshots from before each release
+/opt/ocms/pre-migration/                            what `migrate` replaced (root's alone)
+/etc/ocms/sites.conf                                site registry: ID DIR USER PORT
+/etc/ocms/alert                                     optional alert hook
+/etc/systemd/system/ocms@.service                   unit template
+/etc/systemd/system/ocms@<site>.service.d/instance.conf   per-site user, directory, env file
+/etc/systemd/system/ocms@<site>.service.d/zzzzzzzzzz-managed-log.conf   unit output
+/etc/cron.d/ocms                                    nightly backup, health check every 5 min
+/etc/logrotate.d/ocms                               generated from the registry
+/var/log/ocms/<site>/ocms.log                       application log (site user, 0640)
 
-Per site:
-/var/www/vhosts/example.com/ocms/
-├── data/ocms.db                # SQLite database
-├── uploads/                    # Media files
-├── custom/                     # Custom themes/modules (optional)
-├── backups/                    # Automated backups
-├── logs/ocms.log               # App log (stdout + stderr); logs/error.log is the error-only log
-├── .env                        # Environment config
-└── ocms.pid                    # PID file (ocmsctl mode)
-
-/etc/systemd/system/ocms@example_com.service.d/instance.conf   # Per-site systemd override
+/var/www/vhosts/<domain>/ocms/                      one site
+├── .env                 configuration and secrets (0600)
+├── data/ocms.db         SQLite database
+├── uploads/             media
+├── custom/themes/       custom themes (core themes are in the binary)
+├── logs/error.log       errors only
+└── backups/             backups (0700)
 ```
 
-## Quick Start
+The application log is outside the site's directory on purpose. systemd opens
+a unit's output file as root, before the site user takes over. In a directory
+the site user can write to, that user could replace the file with a link and
+have root write to any file on the server. `/var/log/ocms` and each site's
+directory in it are root's alone; ocmsctl creates the log owned by the site
+user, so `ocmsctl logs` and the site user can still read it.
 
-### 1. Install Binary and Tools
+These are the defaults. A site's `.env` may move its database
+(`OCMS_DB_PATH`), uploads (`OCMS_UPLOADS_DIR`), custom files
+(`OCMS_CUSTOM_DIR`, themes in its `themes/`) and error log
+(`OCMS_ERROR_LOG_PATH`); backups, `pull`, themes and `logs --errors` follow
+it. ocmsctl reads that file as the site user, never as root.
+
+Each site listens on its own loopback port (8081, 8082, ...).
+
+## First-time server setup
+
+From a checkout of oCMS, with root ssh access to the server:
 
 ```bash
-# Local machine:
-mkdir -p bin
-curl -L https://github.com/olegiv/ocms-go/releases/latest/download/ocms-linux-amd64.tar.gz | tar -xz ocms
-mv ocms bin/ocms-linux-amd64
-ssh user@server 'umask 077; mkdir "$HOME/ocms-setup"'
-scp bin/ocms-linux-amd64 user@server:ocms-setup/ocms
-scp scripts/deploy/* user@server:ocms-setup/
-
-# On the server:
-sudo mkdir -p /opt/ocms/bin /etc/ocms
-sudo install -m 755 "$HOME/ocms-setup/ocms" /opt/ocms/bin/ocms
-sudo cp "$HOME/ocms-setup/ocmsctl" /opt/ocms/bin/
-sudo chmod 755 /opt/ocms/bin/ocmsctl
-sudo cp "$HOME/ocms-setup/ocms@.service" /etc/systemd/system/
-for script in setup-site.sh deploy-multi.sh backup-multi.sh healthcheck-multi.sh generate-logrotate.sh helper.sh; do
-    sudo cp "$HOME/ocms-setup/$script" /opt/ocms/
-    sudo chmod 755 /opt/ocms/$script
-done
-sudo systemctl daemon-reload
+make server-setup HOST=root@server.example.com
 ```
 
-For development builds, replace the release download with `make build-linux-amd64`.
+This builds `ocmsctl`, installs it as `/opt/ocms/bin/ocmsctl` and runs
+`ocmsctl init` on the server. On a server the shell scripts set up, `init`
+refuses while their cron scripts are in place: use
+[`make server-migrate`](#moving-from-the-shell-scripts) instead. It installs the systemd unit template and
+generates the logrotate configuration. It creates the site registry and cron
+file if they are missing. Run it again to update `ocmsctl` on the server
+after updating oCMS. Without a registry, commands for every site (`--all`, and `status`,
+`backup` and `check` without site names) fail instead of finding no sites.
 
-### 2. Provision a Site
+For an ARM server add `SERVER_ARCH=arm64` to this and the other `make` commands.
+
+On a fresh server, install the CMS binary while the site registry is still
+empty. Build the frontend assets first:
 
 ```bash
-sudo /opt/ocms/setup-site.sh example.com example_com
+make assets
+make deploy HOST=root@server.example.com SITES=--all
 ```
 
-Arguments: `domain`, `system-user`, `port` (auto-assigned from 8081), `group` (default: `psaserv`). Option: `--path PATH` for a custom instance directory (absolute, under `/var/www/vhosts/<domain>/`, parent directory must exist).
+With an empty registry this installs `/opt/ocms/bin/ocms` without starting any units.
 
-The script creates directories, generates a session secret, an `OCMS_MFA_KEY` (production requires two-factor authentication for every account; back the key up with the database) and an embed proxy token, writes the `.env`, creates the systemd drop-in, registers the site in `/etc/ocms/sites.conf`, and prints the Nginx snippet for Plesk.
+## Adding a site
 
-The generated `.env` sets `OCMS_ENV=production`, and in production the application refuses to start unless `OCMS_TRUSTED_PROXIES` (`127.0.0.1` for the local nginx) and `OCMS_API_ALLOWED_CIDRS` are set, or the matching `OCMS_REQUIRE_TRUSTED_PROXIES` / `OCMS_REQUIRE_API_ALLOWED_CIDRS` is explicitly `false`. The script does not write them, so add them to the site's `.env` before starting it.
-
-### 3. Configure SSL in Plesk
-
-1. **Websites & Domains** → your domain → **SSL/TLS Certificates**
-2. Click **Install** under "Let's Encrypt"
-3. Enable **Permanent SEO-safe 301 redirect from HTTP to HTTPS**
-
-### 4. Configure Nginx in Plesk
-
-Paste the snippet from `setup-site.sh` into **Websites & Domains → example.com → Apache & nginx Settings → Additional nginx directives**.
-
-### 5. Bootstrap the Admin Account
-
-Fresh binary/server installs need a one-time seeded bootstrap before the
-production service is enabled. Keep the generated `.env` production default
-`OCMS_DO_SEED=false`; override it only for this foreground bootstrap run:
+On the server, as root. The domain must exist as a Plesk vhost.
+Use `/opt/ocms/bin/ocmsctl` for the examples if `/opt/ocms/bin` is outside
+root's `PATH`.
 
 ```bash
-cd /var/www/vhosts/example.com/ocms
-sudo -u example_com env OCMS_ENV=development OCMS_DO_SEED=true /opt/ocms/bin/ocms
+ocmsctl site add example.com example_com
 ```
 
-While the process runs, open `https://example.com/admin/` and sign in as
-`admin@example.com` with the unique `OCMS_SEED_ADMIN_PASSWORD` from the site's
-owner-only `.env`. Read it privately. Change the admin email and password,
-stop the foreground process with `Ctrl+C`, and remove the seed password from
-`.env`. Leave `OCMS_REQUIRE_SEED_ADMIN_PASSWORD=true` in place so an accidental
-seeding run cannot use a default password.
+Arguments are the domain and the vhost's system user, which must not be root
+(uid 0): every site operation runs with that user's rights, and a registered
+site whose user is root is refused too. Options: `--port N`
+(default: first free port from 8081), `--group G` (default `psaserv`),
+`--dir PATH` (default `/var/www/vhosts/<domain>/ocms`; must stay under the
+vhost).
 
-### 6. Start the Site
+It creates the directories, a `.env` with four generated secrets, the systemd
+drop-ins, the application log in `/var/log/ocms/<site>/` and the registry
+entry, regenerates logrotate, and prints the Nginx snippet. The site ID is the domain with `.` and `-` replaced by `_`.
+
+Then:
+
+1. **Finish `.env`.** In production oCMS refuses to start until these are set
+   (or the matching `OCMS_REQUIRE_*` is explicitly `false`):
+
+   ```bash
+   OCMS_TRUSTED_PROXIES=127.0.0.1          # the nginx on this host
+   OCMS_API_ALLOWED_CIDRS=203.0.113.0/24   # who may use API keys
+   OCMS_HCAPTCHA_SITE_KEY=...              # or OCMS_REQUIRE_FORM_CAPTCHA=false
+   OCMS_HCAPTCHA_SECRET_KEY=...
+   ```
+
+   Check `OCMS_EMBED_ALLOWED_ORIGINS` (every public hostname) and
+   `OCMS_EMBED_ALLOWED_UPSTREAM_HOSTS`. Back up `OCMS_MFA_KEY` with the database:
+   without it, enrolled users can sign in only with recovery codes.
+
+2. **Nginx.** Paste the printed snippet into Plesk → Websites & Domains →
+   the domain → Apache & nginx Settings → Additional nginx directives, and leave
+   "Proxy mode" unchecked. Install a Let's Encrypt certificate and enable the
+   HTTP → HTTPS redirect in Plesk.
+
+3. **First admin account.** Keep `OCMS_DO_SEED=false` in `.env`; seed once in the
+   foreground:
+
+   ```bash
+   cd /var/www/vhosts/example.com/ocms
+   sudo -u example_com env OCMS_ENV=development OCMS_DO_SEED=true /opt/ocms/bin/ocms
+   ```
+
+   Sign in at `https://example.com/admin/` as `admin@example.com` with
+   `OCMS_SEED_ADMIN_PASSWORD` from `.env`, change the email and password, stop
+   the process with Ctrl+C and delete `OCMS_SEED_ADMIN_PASSWORD` from `.env`.
+
+4. **Start it for good.**
+
+   ```bash
+   systemctl enable --now ocms@example_com
+   ocmsctl status
+   ```
+
+   `enable` is what brings the site back after a reboot.
+
+`ocmsctl site remove <site>` disables the unit and removes the drop-in and the
+registry entry. The site's directory is left alone. To disable a site without
+removing it, comment out its line in `/etc/ocms/sites.conf` and stop it.
+
+## Deploying
+
+From the oCMS checkout:
 
 ```bash
-# For production (systemd)
-sudo systemctl enable --now ocms@example_com
-
-# Check status
-sudo journalctl -u ocms@example_com -f
+make deploy HOST=root@server.example.com SITES="example_com blog_example_com"
 ```
 
-## ocmsctl Reference
+From a site repository (`include core/site.mk`), set the target once in the
+site Makefile, before the include:
 
+```make
+DEPLOY_HOST  ?= root@server.example.com
+DEPLOY_SITES ?= example_com
+include core/site.mk
 ```
-ocmsctl <command> <site-id> [options]
-
-Commands:
-  start   <site-id> [--foreground]  Start instance
-  stop    <site-id>                 Stop instance (SIGTERM, SIGKILL after 60 s)
-  restart <site-id>                 Restart instance
-  status  <site-id>                 Show status and health
-  logs    <site-id> [--follow|-f]   View logs
-  logs    <site-id> --errors [--follow]  View the error-only log
-  list                              List all sites with status
-  health  <site-id>                 Check health endpoint
-```
-
-## Deploying Updates
-
-### Binary Only (Multiple Instances)
 
 ```bash
-./scripts/deploy/deploy-binary.sh server.example.com site_a site_b site_c
+make deploy                        # binary
+make deploy DEPLOY_OPTS=--themes   # binary and custom/themes (a site alone on its track or the shared file)
+make deploy DEPLOY_OPTS=--themes-only   # custom/themes and restart, any layout
+make deploy RELEASE=v0.33.0 DEPLOY_OPTS=--build-only
 ```
 
-Options: `-u USER` (SSH user), `--skip-build`, `--dry-run`.
+A binary deploy reaches the site's track. When several sites share the shared
+file, name them all (`DEPLOY_SITES=--shared-sites`), or deploy them from core:
+see [layouts](#layouts).
 
-The script backs up `/opt/ocms/bin/ocms` to `/opt/ocms/bin/ocms.backup`.
-It uploads the binary into a fresh `/opt/ocms/bin/.ocms-upload.XXXXXXXX`
-directory, renames the staged file over `/opt/ocms/bin/ocms`, and removes
-the temporary directory. Any backup, upload or install failure aborts
-before the instances stop. The script then restarts the listed instances
-and waits for `ocmsctl health`. Set `HEALTH_RETRIES` and `HEALTH_INTERVAL`
-to adjust the wait. An unhealthy instance is named and the deploy exits 1.
-`deploy.sh` below does the same for one instance. All instances share the
-installed path. Unlisted instances keep running their existing executable
-until they restart.
+`--dry-run` is supported by the local `bootstrap`, `deploy`, `pull`, `migrate`
+and `layout` commands. Server commands reject it before changing anything.
+Deploy requires named sites, `--all` or `--shared-sites` (every site on the
+shared file).
 
-### With Custom Content
+Or call the tool directly (`make build-ctl` builds `bin/ocmsctl`):
 
 ```bash
-./scripts/deploy/deploy.sh server.example.com my_site \
-  -v /var/www/vhosts/example.com/ocms -o hosting
+ocmsctl deploy root@server example_com blog_example_com
+ocmsctl deploy root@server --all                       # every registered site
+ocmsctl deploy root@server --shared-sites              # every site on the shared file
+ocmsctl deploy root@server example_com --themes        # also replace its themes (one site)
+ocmsctl deploy root@server example_com --themes-only   # themes and restart, no binary
+ocmsctl deploy root@server example_com --no-build --binary ocms   # a release download
+ocmsctl deploy root@server example_com --release v0.33.0   # build that core tag
+ocmsctl deploy root@server example_com --dry-run       # print the commands only
 ```
 
-Options: `-v VHOST` (instance directory), `-o OWNER`, `-g GROUP`, `--skip-binary`, `--skip-build`, `--sync-custom`, `--dry-run`.
+To deploy a published release instead of a local build, download and verify it
+(`gh attestation verify <archive> --repo olegiv/ocms-go`), then use
+`--no-build --binary <file>`. Or build the tag: `--release vX.Y.Z` (from the
+core checkout, `make deploy ... RELEASE=vX.Y.Z`) builds that exact tag in a
+temporary directory for the named sites, on whichever track each one is.
 
-### Multi-Instance (On Server)
+### Site release tracks
+
+Sites that run the same binary share `/opt/ocms/bin/ocms`. A site with custom
+Go modules follows its own release track instead. On a server the shell
+scripts set up, [`migrate`](#moving-from-the-shell-scripts) places every site
+on one or the other. Afterwards, move a single site with:
 
 ```bash
-# On the trusted machine:
-sha256sum bin/ocms-linux-amd64
-scp bin/ocms-linux-amd64 user@server:/tmp/ocms
-
-# On the server, enter the digest from the trusted machine:
-read -r trusted_sha256
-sudo /opt/ocms/deploy-multi.sh /tmp/ocms "$trusted_sha256"
+/opt/ocms/bin/ocmsctl site launch tunisie_ru     # configured and running executable
+/opt/ocms/bin/ocmsctl site pin tunisie_ru --require-module weather   # own track
+/opt/ocms/bin/ocmsctl site share example_com     # back to the shared release
 ```
 
-Use a separate upload file and obtain its expected SHA-256 on a trusted
-machine, independently of the upload path. Provide a regular, non-symlink
-upload of at most 256 MiB. The script copies it into a private directory next
-to the installed binary and verifies the copy before making a backup or
-stopping any sites.
+`site share` requires the site to run the shared release's bytes already,
+so its next start runs what runs now: deploy that release to it first. To move
+several sites at once, use [layouts](#layouts).
 
-Backs up the current binary to `/opt/ocms/bin/ocms.backup`, installs the new one as `/opt/ocms/bin/ocms` while the sites still run, stops every site in `sites.conf` with `ocmsctl stop` (through systemd or its PID file, whichever runs it), starts every site through systemd, and health-checks each one. A site that fails to stop or start is reported as failed and the others carry on; a site that did not stop is not started, because its old process may still be running. Remove the upload under your own
-account when finished.
+Adoption verifies that the configured file is the inode the process uses, or a
+root-owned file with the same bytes (a site that joined the shared file
+without a restart), checks all required modules, and records a checksum. It gives systemd one
+managed drop-in that points at the scoped executable and verifies the PID
+after daemon reload. It also moves the unit's output out of the site's
+directory, where a legacy override often sends it, into
+`/var/log/ocms/<site>/ocms.log` (see the layout above). The process keeps
+writing to the old file until its next start; earlier lines stay there.
+Deploys and rollbacks refuse a site launched by a drop-in ocmsctl did not
+write (`migrate` adopts it), a plain `/opt/ocms/bin/ocms` (`migrate` replaces
+it), and a site whose output goes to any other file, or whose log directory
+someone besides root could change. `ocmsctl site log
+<site>...|--all` moves the output without touching the release track; run
+it once on a server whose sites ocmsctl v0.33.0 or earlier set up, which
+wrote their output into `logs/`. Shared batch operations reject targets with
+their own track: deploy and roll back such a site by name.
 
-## Syncing Production to Development
+From a site checkout, use `make deploy RELEASE=TAG` with the intended stable
+core tag. Core builds in temporary directories with the site's committed
+`custom/modules`. It checks module registration and linkage and runs the
+custom module tests. Install the Go, templ and Node toolchain required by the
+chosen tag first. `DEPLOY_OPTS=--build-only` runs the actual build and checks
+without SSH. `DEPLOY_OPTS=--dry-run` prints the command plan.
+
+From the core checkout, `--release TAG` builds the tag with core's own
+modules, for the named sites on whichever track each one is. Add
+`--modules-from <site checkout>` (repeatable; `MODULES_FROM=` in `make deploy`)
+to build in those checkouts' committed `custom/modules` too: that is how one
+exact tag becomes a shared file for a site with modules. A module name may come
+from one checkout only.
+
+Scoped deployments check the server's module policy against the ELF artifact
+before activation, including a prebuilt upload given with `--no-build`. Like
+shared ones, they snapshot the database, then switch and restart the named
+service. Successful activation checks readiness and the actual running
+executable. Use a separate `--themes-only` deploy for the site's themes.
+
+### Layouts
+
+A layout says which sites run the shared file `/opt/ocms/bin/ocms`; every
+other site has its own track. `ocmsctl layout` moves a migrated server to any
+of these, and back:
+
+| Layout | Move there | Deploy |
+|---|---|---|
+| Every site on its own | `make server-layout HOST=root@server LAYOUT=separate` | each site from its repository: `make deploy RELEASE=vX.Y.Z` |
+| One site on its own, the others together | `make server-layout HOST=root@server LAYOUT=shared PIN=tunisie_ru` | tunisie_ru from its repository; the others from core: `make deploy HOST=root@server SITES=--shared-sites RELEASE=vX.Y.Z` |
+| All sites on one shared file | `make server-layout HOST=root@server LAYOUT=shared SHARED_FROM=tunisie_ru LAYOUT_OPTS=--restart` | from core: `make deploy HOST=root@server SITES=--shared-sites RELEASE=vX.Y.Z MODULES_FROM=../ocms-go.tunisie` |
+
+`LAYOUT=shared` puts every site on the shared file except those `PIN` names
+(`--pin`, repeatable). `SHARED_FROM=<site>` (`--shared-from`) makes that
+site's running executable the shared release; without it the current shared
+release stays. `LAYOUT_OPTS=--plan` prints every move and restart and changes
+nothing. On the server: `ocmsctl layout separate|shared [--pin SITE]...
+[--shared-from SITE] [--require-module SITE:NAME]... [--restart] [--plan]`.
+
+- Leaving the shared file never restarts a site: it keeps running what it
+  runs, now on its own track.
+- A site joins the shared file without a restart when it runs the shared
+  release's bytes. Otherwise it first restarts onto them on its own track.
+- When `--shared-from` brings a new shared release, the sites already on the
+  shared file that run other bytes restart onto it together, as in a deploy.
+- Every restart comes after a database snapshot and is followed by the health
+  check, and happens only with `--restart`. Without it the command lists the
+  sites it would restart and changes nothing.
+- Every site must be running: a site that stays on its own track is adopted
+  from its process. Interrupted at any point, the command can be run again to
+  finish. A site that fails to start is left as a failed deploy leaves it:
+  start it or roll it back, then run the layout again.
+
+The shared file carries a module policy, `/opt/ocms/policy.json`: what each
+site on it requires (tunisie_ru: `weather`). A deploy, rollback or layout
+change refuses a shared release without those modules, and a rollback without
+`--to` passes over older releases that lack them. A site takes its requirement
+along when it moves between its own track and the shared file;
+`--require-module <site>:<name>` sets it.
+
+A deploy or rollback on the shared track names every site on the shared file,
+or uses `--shared-sites`. Naming some of them is refused: the others would
+start the new release at their next start, without a database snapshot or a
+health check. A stopped site whose unit launches the shared file counts too;
+the deploy starts it. For the same reason `--themes` is refused while the shared file
+serves several sites, since one checkout's themes would replace all of theirs:
+deploy the binary, then each site's themes with `--themes-only`.
+
+### Themes
+
+`--themes` replaces the site's themes (`themes/` in the custom directory its
+`.env` names) with this checkout's (`themes/` in `OCMS_CUSTOM_DIR`, read like
+`pull` reads it below; default `custom/themes`). Symlinked theme directories
+are followed and arrive as real files when their targets stay inside the
+custom directory, outside its `modules/`. Links to developer configuration or
+other files outside that tree abort deployment before upload. With a binary,
+the server verifies and keeps the binary first (as
+`/opt/ocms/releases/.staged-<sha256>`, which is not a release), then replaces
+the themes, then makes the binary a release and restarts the sites once: a
+binary that does not arrive intact leaves the themes alone too, and a deploy
+that stops after staging leaves nothing `rollback` would pick. The themes upload is
+unpacked beside the old themes and swapped in, so a broken upload leaves the old
+set in place; themes you deleted locally disappear from the server. It refuses
+to run when the local themes directory holds no theme (a directory with
+`theme.json`).
+
+Custom **modules** compile into a binary. Shared binaries must include the
+modules for every site using that track. Scoped builds include the modules
+provided by the named site's source. See [custom modules](https://github.com/olegiv/ocms-go/blob/master/docs/custom-modules.md).
+
+### Rolling back
+
+On the server:
 
 ```bash
-./scripts/deploy/sync-prod-to-dev.sh server.example.com my_site \
-  -v /var/www/vhosts/example.com/ocms
+ocmsctl releases                           # * marks the current one
+ocmsctl releases example_com               # the named site's release track
+ocmsctl rollback --shared-sites            # the shared file's release before the current one
+ocmsctl rollback example_com --to 20261113T101500Z-3728df6f
 ```
 
-Options: `--no-db`, `--no-uploads`, `--no-logs`, `--sync-custom`, `--dry-run`.
+Rollback snapshots the named sites' databases, switches the selected track and
+restarts them behind the same health and executable checks. Use a release
+listed for that track. On the shared track, name every site on the shared file
+(`--shared-sites`, or `--all` when every site is on it); a release without the
+modules the shared policy requires is refused.
+A successful deploy keeps the newest three managed releases and any releases
+still needed by an effective unit, running process or scoped rollback pin.
+On deployment failure, inspect database compatibility and use the printed
+rollback command and backup location as appropriate.
 
-Install `rsync` locally and `sqlite3` on both ends when copying a database.
-After confirmation, the script stops the local development server. For a
-database or uploads sync, it stops production and captures the requested
-directories into private local staging during the same stop. The remote
-uploads copy uses existing local uploads as a private transfer basis. The
-script prepares it before stopping production and checks file contents
-during capture.
+## Operating sites
 
-The remote checkpoint checks the default `data/ocms.db` when it exists. The copy
-includes the data directory's journal files and any SQLite database with a
-different filename. Production restarts and must pass its health check before
-the script scrubs and publishes the local copy. Logs and optional custom files
-are copied while production is running. Logs retain files that exist only
-locally. `--dry-run` shows the order without running it.
+On the server, as root:
 
-If capture fails or is interrupted while production is stopped, the script
-attempts to restart it and preserves the original failure status. Local data
-and uploads are published only after capture, health check and database scrub
-succeed. Publishing uses separate `rsync --delete` operations for data and
-uploads, so an interrupted publish can leave the local copy incomplete.
+| Command | Does |
+|---|---|
+| `ocmsctl status [site...]` | unit state and health of the sites (all by default), then why each down site is down; exits 1 while one is down (a stopped site is not) |
+| `ocmsctl start\|stop <site>...\|--all` | `systemctl start\|stop ocms@<site>` |
+| `ocmsctl restart <site>...\|--all` | stop, start, require healthy (as a deploy does) |
+| `ocmsctl health <site>` | exit 0 when `/health` answers 200 |
+| `ocmsctl site log <site>...\|--all` | send the unit's output to `/var/log/ocms/<site>/ocms.log` from its next start (see the layout); the release track stays as it is |
+| `ocmsctl site pin <site>` / `site share <site>` | move a site to its own track, or back to the shared release (see [site release tracks](#site-release-tracks)) |
+| `ocmsctl layout separate\|shared [--pin SITE]... [--shared-from SITE] [--restart] [--plan]` | move every site at once (see [layouts](#layouts)) |
+| `ocmsctl logs <site> [-f] [--errors]` | the site's log file (`/var/log/ocms/<site>/ocms.log`), or the journal when it has none; `--errors`: the file `OCMS_ERROR_LOG_PATH` names. A file is read as the site user, and only a regular file |
 
-The scrub removes sessions, OAuth tokens and codes, and preview links. It
-clears webhook signing secrets, custom headers and destinations, clears
-scheduled HTTP task destinations, and disables both kinds of integration.
-It also clears the hCaptcha secret and disables stored hCaptcha verification.
-Embed providers are disabled and their stored configuration is reset.
-Configure development destinations and credentials before re-enabling them.
-
-**Treat the result as production data.** It retains password and API-key
-verifiers, sealed MFA secrets and recovery-code hashes, as well as content,
-form submissions, and integration history. Logs and historical records can
-contain previously recorded URLs or credentials. The scrub covers the listed
-fields in regular SQLite files under `data/`. Archives, uploads, logs, custom
-module data and arbitrary file contents can still contain sensitive data.
+Sites run only under systemd. To debug one in the foreground, stop its unit and
+run `/opt/ocms/bin/ocms` as the site user from the site directory.
 
 ## Backups
 
 ```bash
-# Backup all sites
-sudo /opt/ocms/backup-multi.sh
-
-# Backup one site
-sudo /opt/ocms/backup-multi.sh example_com
+ocmsctl backup                # all sites
+ocmsctl backup example_com
 ```
 
-Backups include the database, uploads, and any custom content. The site account
-owns the `0700` backup directory and new `0600` archives. Backups have 30-day
-retention.
+Per site, into its `backups/` (mode 0700, files 0600): a consistent snapshot of
+the database taken while the site runs (`ocms_<time>.db.gz`, integrity-checked),
+`uploads_<time>.tar.gz` and `custom_<time>.tar.gz` of the uploads and custom
+directories the site's `.env` names. An archive appears under its
+name only once it is complete. Everything is done as the site's own user, never
+as root, so a directory a site user swapped for a symlink cannot redirect a root
+write; an uploads or custom directory that is itself a symlink is archived
+from its target, and one that holds `backups/` fails the backup.
 
-## Health Checks
+A backup fails, and keeps every earlier copy, when the site directory or its
+database is missing or anything in it cannot be read. A site provisioned but
+not yet started has no database, so its backup fails until it first runs. Only
+after a successful backup are archives older than 30 days removed, and only the
+tool's own (`ocms_<time>.db.gz`, `uploads_<time>.tar.gz`, `custom_<time>.tar.gz`)
+of the kinds it just wrote: anything else you keep in `backups/` stays.
+
+The cron file runs this nightly at 03:00 and logs to `/var/log/ocms-backup.log`.
+Nobody reads that log, so a failed backup also prints one line outside it,
+which cron mails when `MAILTO` is set, and calls the
+[alert hook](#monitoring) with the status `BACKUP FAILED`; without a hook, the
+next check prints the failure too. The error carries every part that failed.
+
+Restore a database:
 
 ```bash
-sudo /opt/ocms/healthcheck-multi.sh
+ocmsctl stop example_com
+cd /var/www/vhosts/example.com/ocms
+gunzip -k backups/ocms_<time>.db.gz
+mv data/ocms.db data/ocms.db.old && rm -f data/ocms.db-wal data/ocms.db-shm
+mv backups/ocms_<time>.db data/ocms.db && chown example_com:psaserv data/ocms.db
+ocmsctl start example_com
 ```
 
-Restarts sites that are running but unhealthy (at most 3 times per outage), reports crash-looping (`activating`) and `failed` units without restarting them, skips `inactive` ones, and exits with the number of sites that are down. Supports optional Slack and email alerting, once per outage. Run it as root: its state lives in `/run/ocms-health/`, which only root can write.
+## Monitoring
 
-## Cron Jobs
+`ocmsctl check` runs from cron every 5 minutes:
+
+| Unit state | Meaning | What the check does |
+|---|---|---|
+| `active`, `/health/ready` fails | running but unhealthy | reports it, restarts it at most 3 times per outage |
+| `activating` | exits at startup; systemd keeps restarting it | reports it; a restart adds nothing |
+| `failed` | systemd gave up, or a stop did not end cleanly | reports it; not restarted, it may have been stopped on purpose |
+| cannot be read, or unexpected | `systemctl` failed or printed a state the check does not know | reports it with what `systemctl` said; not restarted |
+| `inactive` | stopped or never started | skipped; an outage it was in is forgotten |
+| `deactivating`, `reloading` | changing on request | judged on the next run; an outage it was in is kept |
+
+It prints only when something changes: a site goes down, a restart is tried,
+the restarts run out, the site recovers. Set `MAILTO=you@example.com` in
+`/etc/cron.d/ocms` to get those by mail; a long outage does not mail every five
+minutes. It exits 1 while any site is down. Without a hook (below), the check
+also prints a failed backup, whose own output goes only to its log, so cron
+mails that too.
+
+If the three-minute check budget runs out, the next run resumes at the site
+it reached. If that site consumed the whole budget on its own, the next
+site gets a turn first.
+
+For other channels create an executable `/etc/ocms/alert`; it is called with
+the site ID, the status and a message:
+
+| Status | Sent by |
+|---|---|
+| `DOWN`, `NEEDS ATTENTION`, `recovered` | the check, for a site |
+| `BACKUP FAILED` | the nightly backup, for a site, or for `_server` when it cannot select the sites |
+| `MONITOR FAILED`, `recovered` | the check, for `_server`, when the check itself fails: the registry is missing or malformed, its state cannot be read or saved, or it ran out of time (3 minutes) |
 
 ```bash
-# /etc/cron.d/ocms-multi
-SHELL=/bin/bash
-0 3 * * * root /opt/ocms/backup-multi.sh >> /var/log/ocms-backup.log 2>&1
-*/5 * * * * root /opt/ocms/healthcheck-multi.sh 2>&1 | grep -v "^$"
+#!/bin/sh
+# /etc/ocms/alert <site> <status> <message>
+curl -fsS "https://api.telegram.org/bot<your-token>/sendMessage" \
+  --data-urlencode "chat_id=<chat-id>" --data-urlencode "text=$2 $3" >/dev/null
 ```
 
-## Log Rotation
+The hook gets 30 seconds, and at the end of them its whole process group is
+stopped (a `curl` it started included). When it fails, times out, or is there
+but not an executable file, the event is printed with the reason and kept: each
+check tries the kept events again, oldest first, before its own. A hook that
+keeps failing is said once, and once more when it delivers again; the tries in
+between are quiet. An event that reached only a backup's log is printed by the
+next check, unless the hook takes it. About 20 events are
+kept: past that, events a check already printed go, a site's older ones first
+(its newest outage event stays), while one nobody has seen yet stays until a
+check prints it. Once the hook
+fails in a run, that run's later events wait for the next check. When the
+restarts run out, `NEEDS ATTENTION` says why the last one failed, if it did. A
+failure of the check itself is reported once, like an outage, while its state
+can be read; when the state is what fails, on every run.
+
+State is kept in `/run/ocms` (root only, cleared on reboot): `monitor.json`
+and the lock that lets one check run at a time; a check that finds another
+running leaves without a word. A `monitor.json` that does not parse is moved to
+`monitor.json.corrupt`, replacing an earlier one, and reported; outages already
+reported are then reported again. A site whose unit is not enabled does not
+come back after a reboot, and the check skips it: `systemctl enable
+ocms@<site>` is the safety net.
+
+## Copying production to development
 
 ```bash
-sudo /opt/ocms/generate-logrotate.sh
+make pull HOST=root@server.example.com SITE=example_com
+# or: ocmsctl pull root@server example_com [--no-db] [--no-uploads] [--no-logs]
+#       [--themes] [--yes] [--db FILE] [--port N]
 ```
 
-Generates `/etc/logrotate.d/ocms` from `sites.conf` (re-run after adding or removing sites). Each site's `logs/*.log` is rotated daily, 30 days kept, compressed with gzip, using `copytruncate`.
+Each side's paths come from its own configuration. On the server, the site's
+`.env` names its database, uploads and custom directory. Here, `pull` reads
+what this checkout's server reads: the environment, then the file
+`OCMS_ENV_FILE` names or `.env`, then the defaults (`data/ocms.db`, `uploads`,
+`custom`, port 8080). A configuration it cannot read stops it. `--db` and
+`--port` override the database and port; site-level `make pull` passes the
+site's own values. `pull` asks the server for the site's paths with
+`ocmsctl site paths`, and the server's rsync runs through `ocmsctl _send`, as
+the site user: `pull` copies only what that user can read, whatever the site's
+`.env` names. Update the server's ocmsctl (`make server-setup`) when you update
+this checkout.
 
-## File Permissions
+Production keeps running. The database arrives as an online snapshot and is
+scrubbed before it replaces the local one; the uploads are mirrored (files are
+compared by content, and local files the server lacks are deleted), the
+site's `logs/` is copied (its error log; the application log stays on the
+server, read it with `ocmsctl logs`), and `--themes` copies the themes without
+deleting local ones. Uploads are copied live, so a file uploaded during the pull may be
+missing from the database copy or the reverse.
 
-| Path | Owner | Mode |
-|------|-------|------|
-| `/opt/ocms/bin/ocms` | `root:root` | `755` |
-| `{vhost}/ocms/` | `{user}:psaserv` | `750` |
-| `{vhost}/ocms/.env` | `{user}:psaserv` | `600` |
-| `{vhost}/ocms/data/` | `{user}:psaserv` | `755` |
-| `{vhost}/ocms/uploads/` | `{user}:psaserv` | `755` |
+Only directories and regular files arrive: a symlink or special file on the
+server is skipped, and the mirror removes any already in the local uploads.
+`pull` checks both the configured uploads path and its resolved destination.
+Both must stay inside the checkout, and the destination must not contain the
+local database or custom directory. Before it changes anything,
+also with `--yes`, it prints each local path it will write and where the path
+came from (the environment, the env file, a flag or the default). The server's paths must be absolute and made of letters, digits and
+`._@:/=-`, since they cross ssh.
 
-## Site Registry
+Stop the local server first. oCMS and `pull` share a lock next to the database,
+which protects it while the server runs or `pull` replaces it. The port check
+also detects older servers listening on either loopback address. Use `--port N`
+to check another port or `--port 0` to skip the port check. The database lock
+still applies with either option.
 
-Sites are tracked in `/etc/ocms/sites.conf`:
-
-```
-# SITE_ID INSTANCE_DIR SYSTEM_USER PORT
-example_com /var/www/vhosts/example.com/ocms example_com 8081
-blog_example_com /var/www/vhosts/blog.example.com/ocms bloguser 8082
-```
-
-Comment out a line to disable a site without removing data.
-
-## Removing a Site
-
-```bash
-sudo systemctl disable --now ocms@example_com
-sudo rm -rf /etc/systemd/system/ocms@example_com.service.d
-sudo systemctl daemon-reload
-sudo rm -rf /var/www/vhosts/example.com/ocms
-# Edit /etc/ocms/sites.conf to remove the line
-```
-
-## Security Checklist
-
-- [ ] Changed default admin password
-- [ ] Strong `OCMS_SESSION_SECRET` (32+ bytes)
-- [ ] `OCMS_MFA_KEY` set and backed up with the database
-- [ ] `OCMS_ENV=production`
-- [ ] SSL/TLS enabled
-- [ ] HTTP redirects to HTTPS
-- [ ] `.env` permissions set to 600
-- [ ] Firewall configured (only 80/443 open)
-- [ ] Backups scheduled
-- [ ] Health monitoring enabled
+The scrub ([sync-db-policy.sql](https://github.com/olegiv/ocms-go/blob/master/cmd/ocmsctl/templates/sync-db-policy.sql)) deletes sessions, OAuth
+tokens and codes and preview links; clears webhook URLs, secrets and headers and
+scheduled-task URLs and disables both; clears the hCaptcha secret; resets embed
+providers. **The result is still production data**: it keeps password and API
+key hashes, sealed MFA secrets, recovery-code hashes, content, form submissions
+and logs.
 
 ## Troubleshooting
 
-### Service Won't Start
+**A deploy reports a site `FAILED`.** The last lines of its log are in the
+output; `ocmsctl logs <site>` shows more. Usual causes: a setting the new
+version requires is missing from `.env`, the port is taken, or `data/` is not
+writable by the site user. Fix it and `ocmsctl restart <site>`, or
+`ocmsctl rollback`.
+
+**`OCMS_SESSION_SECRET is not set` in a restart loop, but `.env` has it.** The
+drop-in `/etc/systemd/system/ocms@<site>.service.d/instance.conf` is gone, so
+the unit has no `EnvironmentFile`, `User` or `WorkingDirectory`. Copy one from
+another site, adjust user and paths, then `systemctl daemon-reload` and
+`ocmsctl restart <site>`.
+
+**502 Bad Gateway.** `ocmsctl status` shows whether the site answers on its
+port; if it does, check `nginx -t` and the Plesk snippet.
+
+**Nginx: duplicate location "/".** Plesk generates its own `location /`. Use
+the printed snippet (`location ~ ^/(.*)$`) and leave "Proxy mode" unchecked.
+
+**URLs with spaces or other encoded characters return 400.** The `proxy_pass`
+line has a URI after the port (`.../$1$is_args$args`). Remove it:
+`proxy_pass http://127.0.0.1:8081;`.
+
+**Sites are down after a reboot.** Their units were never enabled:
+`systemctl enable --now ocms@<site>` for each.
+
+**Database corruption.** `sqlite3 data/ocms.db "PRAGMA integrity_check;"`, then
+restore a backup as shown under [Backups](#backups).
+
+## Security checklist
+
+- [ ] Default admin password changed, `OCMS_SEED_ADMIN_PASSWORD` removed from `.env`
+- [ ] `.env` is mode 600 and `OCMS_MFA_KEY` is backed up with the database
+- [ ] `OCMS_TRUSTED_PROXIES` and `OCMS_API_ALLOWED_CIDRS` set
+- [ ] `OCMS_EMBED_ALLOWED_ORIGINS` lists every public hostname
+- [ ] TLS certificate installed, HTTP redirects to HTTPS
+- [ ] Firewall leaves only 80 and 443 open; site ports listen on 127.0.0.1
+- [ ] Units enabled (`systemctl is-enabled 'ocms@*'`)
+- [ ] `/etc/cron.d/ocms` present, with `MAILTO` or an alert hook
+
+## Moving from the shell scripts
+
+A server the shell scripts set up launches each site through drop-ins written
+by hand, keeps a plain binary at `/opt/ocms/bin/ocms`, sends each unit's
+output into the site's `logs/`, and runs `backup-multi.sh` and
+`healthcheck-multi.sh` from root's crontab. One command moves it over, and no
+site restarts:
+
 ```bash
-sudo systemctl status ocms@example_com
-sudo journalctl -u ocms@example_com -n 50
+make server-migrate HOST=root@server MIGRATE_OPTS=--plan   # print the plan only
+make server-migrate HOST=root@server
 ```
-Common: missing `OCMS_SESSION_SECRET`, missing `OCMS_TRUSTED_PROXIES` / `OCMS_API_ALLOWED_CIDRS` in production, permission denied on data/, port in use, missing systemd drop-in (see next).
 
-### Systemd Drop-In Missing
-If the journal says `OCMS_SESSION_SECRET is not set` but `.env` exists and contains it, the per-instance drop-in is gone. Confirm:
+It installs this `ocmsctl` (replacing the old script of that name) and runs
+`ocmsctl migrate` on the server, which:
+
+1. Reads what each site's process runs. Sites running the same executable
+   share it as `/opt/ocms/bin/ocms`; when several builds run, the one most
+   sites run is shared, and a tie needs `--pin`. Every other site gets its own
+   track, which requires the custom modules its build has beyond the shared
+   one (Tunisie: `weather`).
+2. Gives those sites their own track (`site pin`), then makes the shared
+   sites' executable a release and points `bin/ocms` at it. The plain file
+   goes to `/opt/ocms/pre-migration/bin/`: it is no release, and no rollback
+   returns to it. With no shared site it goes there too, and the first shared
+   deploy creates the link.
+3. Moves the hand-written ExecStart drop-ins to `/opt/ocms/pre-migration/systemd/`,
+   reloads systemd and checks that every unit still launches what it runs, at
+   the same PID. A drop-in that sets ExecStart along with other settings stops
+   the migration before any change.
+4. Sends each unit's output to `/var/log/ocms/<site>/ocms.log` from its next
+   start.
+5. Comments out root's crontab lines that run the two scripts, and replaces the
+   scripts with ones that do nothing, so a panel that writes the crontab back
+   cannot start a second backup. The originals stay in `/opt/ocms/pre-migration/`.
+   Then it runs `init`: unit template, `/etc/cron.d/ocms`, logrotate.
+
+To end in a chosen [layout](#layouts), add `LAYOUT` (with `PIN` or
+`SHARED_FROM`):
+
 ```bash
-sudo systemctl cat ocms@example_com                              # no User=/EnvironmentFile= lines?
-sudo ls /etc/systemd/system/ocms@example_com.service.d/ 2>&1     # "No such file or directory"?
-```
-Recreate it (copy from a working site; values come from `/etc/ocms/sites.conf`):
-```bash
-sudo mkdir -p /etc/systemd/system/ocms@example_com.service.d
-sudo tee /etc/systemd/system/ocms@example_com.service.d/instance.conf > /dev/null <<'EOF'
-[Service]
-User=<system_user>
-Group=psaserv
-WorkingDirectory=/var/www/vhosts/example.com/ocms
-EnvironmentFile=/var/www/vhosts/example.com/ocms/.env
-ReadWritePaths=/var/www/vhosts/example.com/ocms
-SyslogIdentifier=ocms-example_com
-StandardOutput=append:/var/www/vhosts/example.com/ocms/logs/ocms.log
-StandardError=append:/var/www/vhosts/example.com/ocms/logs/ocms.log
-EOF
-sudo systemctl daemon-reload
-sudo systemctl start ocms@example_com
+make server-migrate HOST=root@server LAYOUT=separate
+make server-migrate HOST=root@server LAYOUT=shared PIN=tunisie_ru
+make server-migrate HOST=root@server LAYOUT=shared SHARED_FROM=tunisie_ru \
+  MIGRATE_OPTS="--require-module tunisie_ru:weather --restart"
 ```
 
-### Sites Down After Reboot
-Every domain 502s after a server restart; `ocmsctl list` shows all sites `stopped`. Cause: units were never `systemctl enable`-d, so they don't auto-start at boot.
-```bash
-sudo /opt/ocms/bin/ocmsctl list                          # all "stopped"?
-sudo systemctl is-enabled 'ocms@*'                       # any "disabled"?
-sudo awk '!/^#/ && NF>0 {print $1}' /etc/ocms/sites.conf \
-  | xargs -I{} sudo systemctl enable --now ocms@{}
-```
-`healthcheck-multi.sh` does **not** revive this — it restarts only units that are active but unhealthy, reports crash-looping (`activating`) and `failed` ones, and skips `inactive` ones. `systemctl enable` is the only reboot-safe fix.
+The adoption still restarts nothing; then `migrate` moves the server to the
+layout. When the layout needs restarts and `--restart` is missing, it stops
+after the adoption and names the sites it would restart. `--plan` prints both
+parts.
 
-### 502 Bad Gateway
-```bash
-curl http://127.0.0.1:8081/health
-sudo nginx -t
-```
+It refuses before changing anything when a registered site is stopped, a
+running unit is not in the registry, a site runs an executable that is not
+root's alone, or a site's next start would not run what runs now. Interrupted
+or killed at any point, it leaves every site launching what it runs; run it
+again to finish. On a migrated server it finds everything done.
 
-### Duplicate Location "/" Error
-Plesk generates its own `location /` block. Use regex pattern, with no URI after
-the port:
-```nginx
-location ~ ^/(.*)$ {
-    proxy_pass http://127.0.0.1:8081;
-}
-```
+Choices: `--pin <site>` gives a site its own track whatever it runs, and
+`--require-module <site>:<name>` sets a site's module policy: its own track's,
+or its entry in the shared one. Without it, a site with its own track requires
+the modules its build has beyond the shared build's, or, when no site shares,
+beyond what every site's build has. On the server itself:
+`ocmsctl migrate [--plan] [--layout separate|shared ...]`.
 
-### Images or URLs With Spaces Return 400
-A `proxy_pass` with a URI, such as `proxy_pass http://127.0.0.1:8081/$1$is_args$args;`,
-makes nginx rebuild the upstream request from the **decoded** path. A request for
-`/uploads/large/x/My%20Photo.jpg` then reaches the app with a literal space in the
-request line, which is malformed, so the app answers 400. Dropping the URI makes
-nginx forward the original request URI unchanged.
+Afterwards, check `ocmsctl status` and `ocmsctl releases`. The hand-named
+folders in `/opt/ocms/releases/` and the old scripts in `/opt/ocms` stay
+until you remove them; running sites may still use the former until their next
+start.
 
-Tell the two cases apart without reading config:
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' "https://example.com/uploads/large/x/a%20b.jpg"
-# 404 = encoding handled correctly; 400 = proxy_pass still has a URI
-```
+Update site Makefiles to include `core/site.mk` and set `DEPLOY_HOST` and
+`DEPLOY_SITES`; replace old deployment wrappers with `make deploy` or
+`make pull`. The former deployment Make target and shell-specific flags are
+no longer supported. The server registry supplies site directories and owners.
 
-This stays hidden until content has filenames with spaces or other
-percent-encoded characters, so a site can run a long time before hitting it.
+Build, CI and Fly.io scripts are independent of this systemd/Plesk workflow.
+They remain available. The release checker under `scripts/deploy` is also
+retained.
 
-### Database Corruption
-```bash
-sqlite3 {vhost}/ocms/data/ocms.db "PRAGMA integrity_check;"
-# Restore from backup if needed
-```
+## For other projects
+
+The logic is in `internal/sitectl`, which imports nothing from oCMS
+(`TestSitectlIsApplicationAgnostic`); `cmd/ocmsctl/main.go` supplies the name,
+paths, health endpoints, unit file and templates. A tool for another Go service
+is a `main.go` of that size.

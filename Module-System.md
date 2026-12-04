@@ -285,8 +285,9 @@ of the unfiltered response for the count.
 
 ## Multi-site deployments
 
-Several sites can share one checkout of oCMS, building one binary each instance
-runs. Three consequences:
+Several sites can share one checkout of oCMS. On the server they either share
+one binary or each follow their own release track (see
+[layouts](Deploy:-Ubuntu-Plesk#layouts)). Three consequences:
 
 **Keep module source in the site repository.** `custom/modules/*` is gitignored
 apart from what ships with oCMS, so a module dropped straight into the core tree
@@ -300,9 +301,9 @@ the site's modules into the core tree so the compiler can see them;
 include (`.DEFAULT_GOAL` is the exception — override it after). Run `make help`
 for the target list.
 
-`sync-modules` **adds**; it does not mirror. One binary serves every instance,
-so it must carry the union of every site's modules — evicting another site's
-would ship that instance a binary without its own code. A module deleted from a
+`sync-modules` **adds** to the working tree; it does not mirror. A shared binary
+must carry the modules of every site that runs it — evicting another site's
+would ship that site a binary without its own code. A module deleted from a
 site repo is removed on that site's next sync, tracked via
 `custom/modules/.owners`, which also makes two sites claiming the same module
 name an error rather than a silent overwrite. `.templ` files are generated in the
@@ -314,9 +315,13 @@ whole duration, so two sites cannot build into it at once.
 **The union lives only in this working tree.** A build sees its own site plus
 whatever earlier syncs left behind, and nothing else. After a fresh clone or a
 `git clean -fdx` in the core checkout, run `make sync-modules` from *each* site
-that owns modules before building a binary you intend to deploy — otherwise that
-binary omits the others' modules, and the deploy scripts ship it to every
-instance.
+on the shared file that owns modules before building a shared binary. For an
+exact tag, build it from core with those sites' committed modules instead:
+`make deploy HOST=… SITES=--shared-sites RELEASE=vX.Y.Z MODULES_FROM=../site`.
+The server refuses a shared release that lacks a module a site on the shared
+file requires. A site's own tagged build (`make deploy RELEASE=TAG` in its
+repository) uses an isolated checkout with its committed modules and goes to
+its own track.
 
 Both targets require the core checkout to be a **git working tree** — git is how
 they tell oCMS's own modules from a site's copies. If it is not one, they abort

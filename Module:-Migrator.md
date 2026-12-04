@@ -153,8 +153,9 @@ per-source undo below still works. Because an import is a background job rather 
 it is not subject to the server's request timeout, which is what makes this preferable to
 exporting an archive and uploading it (see [[Import-Export]] for that route and its size limits).
 
-1. **Back up first.** On a Plesk deployment, `backup-multi.sh` takes a checked SQLite snapshot and
-   a tar of `uploads/`; run it by hand rather than waiting for the nightly cron.
+1. **Back up first.** On a Plesk deployment, `ocmsctl backup <site>` (as root on the server) takes
+   a checked SQLite snapshot and archives of the uploads and custom directories; run it by hand
+   rather than waiting for the nightly cron.
 2. **Copy the source files** to a temporary directory on the server, e.g.
    `rsync -az /path/to/legacy-site/ user@server:/tmp/legacy-src/`.
 3. **Set the environment** on the instance and restart it:
