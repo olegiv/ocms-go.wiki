@@ -319,9 +319,11 @@ on the shared file that owns modules before building a shared binary. For an
 exact tag, build it from core with those sites' committed modules instead:
 `make deploy HOST=… SITES=--shared-sites RELEASE=vX.Y.Z MODULES_FROM=../site`.
 The server refuses a shared release that lacks a module a site on the shared
-file requires. A site's own tagged build (`make deploy RELEASE=TAG` in its
-repository) uses an isolated checkout with its committed modules and goes to
-its own track.
+file requires, as its policy records it (`--require-module`): the plans of
+`migrate` and `layout` name the modules no policy requires, apart from core's
+own, which every build carries. A site's own tagged build (`make deploy
+RELEASE=TAG` in its repository) uses an isolated checkout with its committed
+modules and goes to its own track.
 
 Both targets require the core checkout to be a **git working tree** — git is how
 they tell oCMS's own modules from a site's copies. If it is not one, they abort
