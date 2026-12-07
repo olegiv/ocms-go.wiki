@@ -140,7 +140,8 @@ site requires it.
   password; the user is signed out and, where required, sets up a new
   authenticator at the next sign-in.
 - An administrator with nobody to reset them runs
-  `ocms mfa-reset [-db ./data/ocms.db] admin@example.com` on the server.
+  `ocms mfa-reset [-db ./data/ocms.db] admin@example.com` on the server, with
+  the site stopped (it refuses while a server uses the database).
 
 API keys are not affected: they use bearer tokens, not sessions.
 
