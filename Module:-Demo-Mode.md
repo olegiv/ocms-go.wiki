@@ -32,6 +32,8 @@ When `OCMS_DEMO_MODE=true`, destructive and sensitive operations are blocked:
 | Delete menus/items | Allowed | **Blocked** |
 | Delete forms/widgets | Allowed | **Blocked** |
 
+Visitor IP addresses are masked in admin views (Event Log, Sentinel ban list, form submissions), because anyone with the published admin login can open them.
+
 Theme import and delete controls are hidden in demo mode, and requests to their
 endpoints are blocked. Themes remain available for browsing. See [[Theme System]].
 
