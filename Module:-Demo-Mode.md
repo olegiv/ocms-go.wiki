@@ -26,7 +26,7 @@ When `OCMS_DEMO_MODE=true`, destructive and sensitive operations are blocked:
 | Scheduler management | Full access | **Blocked** |
 | Two-factor authentication (setup, reset) | Full access | **Off** (shared demo accounts) |
 | SQL execution (DB Manager) | Full access | **Blocked** |
-| Sentinel bans, auto-ban paths and whitelist (one visitor's entry would lock out the others) | Full access | **Blocked** |
+| Sentinel changes: bans, auto-ban paths, whitelist and settings (one visitor's entry would lock out the others) | Full access | **Blocked** |
 | Data export/import | Full access | **Blocked** |
 | Delete tags/categories | Allowed | **Blocked** |
 | Delete menus/items | Allowed | **Blocked** |
