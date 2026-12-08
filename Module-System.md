@@ -287,7 +287,7 @@ of the unfiltered response for the count.
 
 Several sites can share one checkout of oCMS. On the server they either share
 one binary or each follow their own release track (see
-[layouts](Deploy:-Ubuntu-Plesk#layouts)). Three consequences:
+[layouts](Deploy%3A-Ubuntu-Plesk#layouts)). Three consequences:
 
 **Keep module source in the site repository.** `custom/modules/*` is gitignored
 apart from what ships with oCMS, so a module dropped straight into the core tree
