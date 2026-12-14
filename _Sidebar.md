@@ -53,6 +53,7 @@
 - [[Module: Sentinel]]
 - [[Module: Developer]]
 - [[Module: DB Manager]]
+- [[Module: Header and Footer Scripts]]
 - [[Module: Migrator]]
 - [[Module: Informer]]
 - [[Module: Demo Mode]]

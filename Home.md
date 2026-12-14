@@ -27,7 +27,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 
 ### [[Module System]]
 - Extensible plugin architecture with lifecycle hooks, migrations, and i18n
-- Built-in modules: [[Sentinel|Module: Sentinel]], [[Developer|Module: Developer]], [[DB Manager|Module: DB Manager]], [[Migrator|Module: Migrator]], [[Informer|Module: Informer]], [[Demo Mode|Module: Demo Mode]], [[Internal Analytics|Module: Internal Analytics]], [[External Analytics|Module: External Analytics]], [[Privacy|Module: Privacy]], [[Embed|Module: Embed]], [[MCP Server|Module: MCP Server]]
+- Built-in modules: [[Sentinel|Module: Sentinel]], [[Developer|Module: Developer]], [[DB Manager|Module: DB Manager]], [[Migrator|Module: Migrator]], [[Informer|Module: Informer]], [[Demo Mode|Module: Demo Mode]], [[Internal Analytics|Module: Internal Analytics]], [[External Analytics|Module: External Analytics]], [[Privacy|Module: Privacy]], [[Embed|Module: Embed]], [[MCP Server|Module: MCP Server]], [[Header and Footer Scripts|Module: Header and Footer Scripts]]
 
 ### [[REST API]]
 - Full CRUD API for pages, media, tags, and categories

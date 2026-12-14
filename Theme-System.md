@@ -251,6 +251,9 @@ The base layout must include integration hooks for oCMS features:
     <meta property="og:title" content="{{.Title}}">
     <link rel="stylesheet" href="/themes/mytheme/static/css/theme.css">
 
+    <!-- Optional support for administrator-managed scripts -->
+    {{.EnableSnippets}}
+
     <!-- Integration hooks (required) -->
     {{privacyHead .CSPNonce}}
     {{analyticsExtHead .CSPNonce}}
@@ -279,6 +282,19 @@ The base layout must include integration hooks for oCMS features:
 | `{{embedHead .CSPNonce .PageOrigin}}` | `<head>` | Embedded head content |
 | `{{embedBody .CSPNonce .PageOrigin}}` | Before `</body>` | Embedded body content |
 | `{{informerBar .CSPNonce}}` | After `<body>` | [[Informer bar|Module: Informer]] widget |
+
+### Header and Footer Scripts
+
+To support [[administrator-managed snippets|Module: Header and Footer Scripts]], add
+`{{.EnableSnippets}}` once in the top-level context of `templates/layouts/base.html`.
+Keep explicit `</head>` and `</body>` tags. The call returns an empty string.
+After the layout renders, oCMS inserts site code followed by detail-page code
+immediately before each closing tag, after theme and module assets. Each
+request receives fresh nonces. Snippet text is never parsed as a Go template.
+
+Layouts that omit the call continue to work unchanged and receive no snippets.
+Default, Developer and Starter already opt in. Keep using `{{.CSPNonce}}` for
+scripts authored directly in the theme.
 
 ### Template Data
 

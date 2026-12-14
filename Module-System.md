@@ -25,6 +25,7 @@ Modules can:
 | [[Module: Internal Analytics]] | First-party page views and reads |
 | [[Module: Embed]] | Dify AI chat widget and its proxy |
 | hcaptcha | [[hCaptcha]] bot protection |
+| [[Module: Header and Footer Scripts]] | Trusted site and per-translation HTML with a preview for saved content |
 | [[Module: MCP Server]] | MCP content reads and opt-in draft authoring and share issuance |
 | [[Module: Privacy]] | Klaro consent banner, Google Consent Mode v2 |
 | [[Module: Sentinel]] | IP banning, auto-ban paths, honeypot auto-ban, whitelist |
@@ -372,7 +373,7 @@ func (m *Module) AllowedEnvs() []string {
 ## Password-Confirmed Activation
 
 A module that, once active, can do what no admin form lets a stolen session do
-(DB Manager's raw SQL) implements `PasswordGatedActivation`
+(DB Manager's raw SQL or Header and Footer Scripts' public code injection) implements `PasswordGatedActivation`
 (`ActivationNeedsPassword() bool { return true }`). Switching it on in
 **Admin > Modules** then asks for the administrator's current password.
 Such a module is registered inactive, `Registry.SetActive` refuses to activate

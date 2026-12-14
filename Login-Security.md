@@ -155,7 +155,9 @@ or removes the admin role. A stolen administrator session therefore cannot set
 a password of its own, reset an account's lockout by changing its email,
 create an administrator it controls, or demote the real ones. Activating the
 DB Manager module asks for the password too, since its raw SQL reaches every
-table; once active its queries need none, so switch it off when done.
+table; once active its queries need none, so switch it off when done. Activating
+[[Module: Header and Footer Scripts]] requires the same confirmation. Once enabled,
+any signed-in administrator can edit executable snippets without another password check.
 
 ## Session Lifetime
 
@@ -187,7 +189,7 @@ All login-related events are logged to the events system:
 | Two-factor authentication enabled / disabled | Info / Warning | Changed on the account security page |
 | Two-factor change refused: invalid code / invalid password / no password / account locked | Warning | Wrong current code, or wrong or missing password for the first setup, on the account security page, or any second-factor change tried while the account is locked |
 | User change refused: wrong current password / account locked / no current password | Warning | Acting administrator's password refused on the user form or a second-factor reset (a missing one is not counted) |
-| Module activation refused: … / Module activated with password confirmation | Warning, Error / Info | DB Manager activation refused or allowed by the password check |
+| Module activation refused: … / Module activated with password confirmation | Warning, Error / Info | DB Manager or Header and Footer Scripts activation refused or allowed by the password check |
 | Theme import refused: … | Warning, Error | Theme import refused by the password check (a missing password is logged as "no password" and not counted) |
 | … refused: password could not be verified | Error | A stored password hash could not be checked at the user form, the first two-factor setup, theme import or module activation (sign-in writes it to the server log only) |
 | Recovery codes regenerated | Info | New recovery codes issued |
