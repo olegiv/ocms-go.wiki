@@ -20,6 +20,21 @@ export OCMS_TRUSTED_PROXIES=127.0.0.1
 
 oCMS honors the client-address headers `X-Forwarded-For` and `X-Real-IP`, and the `X-Forwarded-Host` and `X-Forwarded-Proto` headers used to resolve a page's public origin, only when the connection comes from an address in `OCMS_TRUSTED_PROXIES`. Without it every visitor appears with the proxy's address, so rate limiting, account lockout, analytics, hCaptcha and GeoIP all see the proxy instead of the client, and Sentinel stops auto-banning if the proxy is on a loopback, private, link-local or CGNAT address. A proxy on a public address (a CDN, a load balancer, nginx on another host) can still be banned, and every visitor with it. When such a non-public peer that is not listed sends `X-Forwarded-For` or `X-Real-IP`, oCMS logs a warning naming it, once per peer and process (at most 64 peers); it usually means the list is unset or names an old proxy address. Check the real forwarding chain before relying on automatic bans. With `OCMS_ENV=production`, startup fails while it is unset unless `OCMS_REQUIRE_TRUSTED_PROXIES=false`.
 
+## HTML and CDN caching
+
+Honor the origin's `Cache-Control: no-store` on [public theme HTML](Caching#public-html),
+including error pages. Disable any “cache everything” rule, forced TTL or stale
+fallback for HTML. Keep caching enabled for static assets.
+
+If a CDN or proxy previously cached HTML, deploy the new policy to all instances,
+then purge cached HTML once at every layer, including language and query variants.
+The new header cannot evict copies already stored. Once all layers honor it,
+edits, unpublishes and deletions require no further HTML purges.
+
+To verify the policy, request the same public page twice through the proxy.
+Both responses should include `no-store` and have different nonces in
+`Content-Security-Policy`.
+
 ## Nginx
 
 ### Basic Configuration
