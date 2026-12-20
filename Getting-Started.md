@@ -47,11 +47,18 @@ cd my-site
 `OCMS_SESSION_SECRET` and `OCMS_MFA_KEY`) plus `data/`, `uploads/`, and
 `custom/` directories. The generated `.env` explicitly sets
 `OCMS_ENV=development` for local bootstrap.
-On a local development site, the terminal shows both the website and admin
-URLs once the server is listening. Use `../ocms serve --open` to open both
-in your default browser. The URLs use the actual port, including an override
-such as `OCMS_SERVER_PORT=8081` in `my-site/.env`. If no desktop browser is
-available, the server keeps running. Press Ctrl+C to stop it.
+
+From v0.37.0, `../ocms serve` prints the website and admin URLs once the
+server is listening. The startup banner and `--open` work only in
+development on a loopback address such as `localhost`. Both URLs show the
+actual port. To change it, set `OCMS_SERVER_PORT=8081` in `my-site/.env`
+before starting the server.
+
+To ask your default browser to open both pages, replace the last command
+above with `../ocms serve --open`. If the server is already running, press
+`Ctrl+C` first. The browser decides whether to use tabs or windows. If it
+cannot open the pages, the server keeps running. You can open the printed
+URLs manually.
 
 `ocms serve` starts the server, reading `./.env` from the current directory.
 Running `ocms` with no command is equivalent to `ocms serve`. An unset or
@@ -67,7 +74,8 @@ It refuses while a server uses the database: stop the site or dev server first.
 `DB_PATH=<path>` for another database). `make migrate-create` still uses the
 goose CLI, which does not know the Go migration and cannot roll it back.
 
-Open `http://localhost:8080/admin/` and log in with
+Open the Admin URL printed in the terminal (by default,
+`http://localhost:8080/admin/`) and log in with
 `admin@example.com` / `changeme1234`. Change the admin email and password
 immediately, then stop the foreground process with `Ctrl+C`. Set
 `OCMS_DO_SEED=false` in `my-site/.env`. Before serving public traffic, set
