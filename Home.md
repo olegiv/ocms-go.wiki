@@ -69,6 +69,7 @@ A lightweight content management system built with Go, featuring a modern admin 
 | [[Module System]] | Building custom modules |
 | [[Deployment]] | Production deployment guides |
 | [[Security]] | Security features and policies |
+| [Formal Verification with Rattle](Formal-Verification-with-Rattle) | How Go tests check blog pagination against a verified reference |
 | [[Contributing]] | How to contribute to oCMS |
 
 ## Technology Stack

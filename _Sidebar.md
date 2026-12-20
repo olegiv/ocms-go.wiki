@@ -75,4 +75,5 @@
 
 ---
 
+- [Formal Verification with Rattle](Formal-Verification-with-Rattle)
 - [[Contributing]]
