@@ -91,8 +91,7 @@ sending every eligible ID and timestamp to a separate process.
 - [Blog pagination and publication times](https://github.com/olegiv/ocms-go/pull/261) and [Recent Posts](https://github.com/olegiv/ocms-go/pull/263) in oCMS v0.38.0
 - [Rattle source and toolchain](https://github.com/anthropics/rattle)
 
-The two experiment reports are dated 21 December 2026. Links become
-available after publication.
+The two experiment reports were published on 21 December 2026.
 
-- [Codex vs. Claude Code in Rattle — Which Would You Ship?](https://medium.com/@oleg.a.ivanchenko/codex-vs-claude-code-in-rattle-which-would-you-ship-23fa1a19d44b) on Medium
+- [Codex Recommended Claude Code’s Solution Over Its Own](https://medium.com/@oleg.a.ivanchenko/codex-recommended-claude-codes-solution-over-its-own-d81fb14322d4) on Medium
 - [Why I Kept SQLite in oCMS After Trying Rattle](https://www.it-digest.info/rattle-go-sqlite-ocms-pagination) on IT Digest
