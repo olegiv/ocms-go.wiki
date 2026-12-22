@@ -96,12 +96,7 @@ The seeded default admin (`admin@example.com`) is also rotated to a random passw
 In demo mode the application resets itself: the `demo_reset` scheduler job runs daily at 01:00 UTC, deleting the database and uploads and sending SIGTERM so the machine restarts and re-seeds. A startup check runs the same reset when more than 24 hours have passed since the last one. To reset by hand:
 
 ```bash
-# Option 1: Run reset script
-fly ssh console -C "/app/scripts/reset-demo.sh"
-fly machines restart -a ocms-demo
-
-# Option 2: Delete database and restart
-fly ssh console -C "rm /app/data/ocms.db*" -a ocms-demo
+fly ssh console -C "/app/scripts/reset-demo.sh" -a ocms-demo
 fly machines restart -a ocms-demo
 ```
 
